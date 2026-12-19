@@ -39,7 +39,9 @@ These are the rules that make the numbers trustworthy. Break one only if Cameron
    (AI, ALL, NOW, IT…) only count with a cashtag, company name, or finance context nearby.
 7. **Terms and secrets.** SEC requests send a descriptive User-Agent and stay ≤ 10 req/s.
    Reddit is non-commercial free tier. Store news summaries + links, not full articles. No HTML
-   scraping where terms forbid it. Brokerage scopes are read-only. Secrets live in `.env`
+   scraping where terms forbid it. Brokerage scopes are read-only; the one exception is E*TRADE,
+   whose key cannot be limited, so only `connectors/etrade/client.py` may use it and it may only
+   call its three read endpoints (ADR 0017). Secrets live in `.env`
    (git-ignored) or a secrets manager — never in code, the DB in plaintext, or logs.
 8. **LLM cost control.** LLM calls run only on pre-filtered items, are cached by
    `document hash + prompt version`, and use prompt caching for repeated instructions.

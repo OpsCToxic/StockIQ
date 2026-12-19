@@ -40,3 +40,20 @@ lookup; prices are for revaluation between snapshots and for attribution (Phase 
   Fix before any Phase 3 or 5 return series: give ticker aliases real historical validity (from
   Massive ticker events or OpenFIGI), then join price rows with a validity window. Until then, use
   the stored prices only for recent dates and for currently held securities.
+
+## Update 2026-11-08: ticker history
+
+Massive's ticker events endpoint (`/vX/reference/tickers/{ticker}/events`, experimental) works on
+the free plan. `python -m stockiq.connectors.massive ticker-events` looks up every company that is
+held or inside a held fund (one call per ticker) and writes dated ticker windows into
+`entity_alias`: the current ticker's `valid_from` moves from "unknown" to the change date, and each
+earlier ticker becomes a closed alias (`source = 'massive_ticker_events'`). Every lookup, including
+"not found" and "no events", is recorded in `ticker_lookup`, so a gap is visible.
+
+- New bars and corporate actions are stored only inside the window of a ticker's alias.
+- Analytics read `price_bar_valid` and `corporate_action_valid` (migration 0013), which keep a row
+  only while its ticker was an alias of its entity. Nothing is deleted from `price_bar`.
+- Still open: companies we have not looked up keep the "unknown start" and can still be
+  contaminated. Look up new companies whenever the holdings or fund constituents change. A
+  rename inside the price window needs the earlier bars re-parsed from raw (they were skipped when
+  the old ticker was not an alias yet); the run reports how many renames fall in the window.

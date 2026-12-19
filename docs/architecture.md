@@ -51,17 +51,21 @@ emits a normalized event. Raw-first means history can be re-parsed when a parser
 | Source | Feeds | Cadence | Cost / limits | Notes |
 |---|---|---|---|---|
 | Brokerage aggregator (SnapTrade or Plaid Investments) | Holdings, lots, transactions | Daily + on demand | Paid per connection | CSV import as fallback |
-| E*TRADE positions CSV export | Holdings, cash | On demand (you download and import) | Free | No API connector: dropped 2026-11-08, ADR 0002 superseded. No lots in the export |
+| E*TRADE API (ADR 0017) | Holdings, lots, cash, one account per E*TRADE account | On demand by CLI; a browser sign-on every time (tokens end at midnight US Eastern) | Free; 2 req/s | The key cannot be made read-only: the client only calls the accounts list, portfolio and balance. Not yet verified against a live response |
+| E*TRADE positions CSV export | Holdings, cash | On demand (you download and import, by CLI or the Import page) | Free | Refused once the E*TRADE API has synced, so nothing is counted twice (ADR 0017). No lots in the export |
+| Plain positions list (`positions_csv`, ADR 0016) | Holdings, cash | On demand (pasted or uploaded in the Import page) | Free | `ticker,quantity[,value]` rows from any broker; rows without a value are priced at the newest stored close, never invented |
 | SEC EDGAR N-PORT | ETF / fund holdings for look-through | Quarterly, ~60-day lag | Free; descriptive User-Agent, ~10 req/s | Issuer daily files fresher where available |
-| SEC EDGAR 10-K / 10-Q / 8-K | Filing text attached to attribution explanations | On filing | Free | Stored as documents; no relationships extracted |
+| SEC EDGAR 10-K / 10-Q / 8-K | Filing text attached to attribution explanations | About 10 minutes after acceptance: the filings worker polls the latest-filings feed (ADR 0021) | Free | Listed in `filing` (acceptance time, form, 8-K items, EDGAR link); text fetched on demand; no relationships extracted |
 | SEC EDGAR Form 4 | Insider trades | ~2 business days after trade | Free | Use daily index files, not crawling |
 | SEC EDGAR 13F | Institutional long positions | Quarterly, ≤45 days after quarter end | Free | Long US equity only, managers > $100M |
 | FINRA | Short interest | Twice monthly | Free | Pair with daily short-volume data |
 | House Clerk / Senate eFD | Congressional trades | Up to ~45 days | Free | Some PDFs scanned; amounts are ranges |
 | Massive (formerly Polygon; ADR 0005) | Daily prices, corporate actions | EOD; one grouped-daily call per date covers all tickers | Free: 5 calls/min, 2 years of history; paid tiers for 5–10+ years | Store unadjusted prices + splits/dividends and adjust ourselves (point-in-time); upgrade when history is the limit |
+| Alpaca minute bars (ADR 0022) | Intraday prices for your holdings | WebSocket stream all day (`delayed_sip`), REST to fill gaps | Free with the paper-trading account; consolidated data 15 minutes delayed; one stream connection, 30 symbols | Display only; Massive's daily closes stay the record |
 | Kenneth French data library | Factor returns | Monthly / daily | Free | Used by attribution |
 | Calendars | Earnings, ex-div, FOMC, CPI, jobs, OPEX, index rebalances | Daily refresh | Mostly free + market-data API | Earnings dates shift; re-check daily |
-| News API (Benzinga, Polygon news, RSS) | Headlines with tickers | Stream / 5-min poll | Paid for full text | Store URL + summary, not full articles |
+| Massive news (ADR 0015) | Headlines, short summaries, publisher, link, vendor ticker tags | Poll the unfiltered feed every 5 minutes | Free plan includes it, history to at least 2024; 5 calls/min shared with prices. Publishers drop out without notice: no Benzinga after 2026-06-18; recently Zacks, The Motley Fool and GlobeNewswire | Store URL + summary, not full articles; our resolver matches companies, the vendor's tags are a hint |
+| Alpaca news (ADR 0018) | Benzinga newsroom and fiscal.ai summaries: headline, summary, link, vendor symbols | WebSocket stream, plus a REST poll every 5 minutes for gaps | Free with a paper-trading account; 200 calls/min of its own; history to 2015; up to about 6,000 articles a day | Same storage rules as Massive; the body is never requested; an article whose link another source stored is skipped |
 | Arctic Shift API (community Reddit archive; ADR 0004) | Investing subreddit posts/comments | Poll ~15 min, page by `after` | Free, no key; dynamic rate limit, no uptime guarantee; terms unstated | New items lag minutes; `score` / `num_comments` final after ~36h, so re-fetch; keep raw for history; honour removals |
 | StockTwits API | Cashtag streams, bull/bear tags | Poll | Rate-limited | Bull/bear tags = free sentiment labels |
 | Hacker News (Firebase API) | Tech discussion | Poll | Free | Tech names |
@@ -72,7 +76,18 @@ emits a normalized event. Raw-first means history can be re-parsed when a parser
 with backoff, cursor/checkpoint storage, idempotent upserts keyed on the source's own ID.
 
 **Scheduling:** batch jobs (filings, 13F, short interest, calendars) in the workflow scheduler;
-pollers (news, Reddit, StockTwits, intraday prices) as long-lived workers.
+pollers (news, Reddit, StockTwits, intraday prices) as long-lived workers. Built so far: the news
+worker (`python -m stockiq.orchestration.news_worker`, ADR 0018; Compose service `news-worker`
+under the `workers` profile) holds Alpaca's stream, polls each news source on its own interval and
+tags whatever arrived. The tagging queue is the database (articles not yet tagged), not Redis.
+Until Dagster is wired, the filings worker (`python -m stockiq.orchestration.filings_worker`,
+ADR 0021; Compose service `filings-worker`, same profile) stands in for the filings schedule: it
+polls EDGAR's latest-filings feed every 10 minutes and re-reads the filing list of each held
+company that filed, with a full sweep of every company daily, at start and whenever the feed no
+longer reaches back to the previous poll. The prices worker
+(`python -m stockiq.orchestration.prices_worker`, ADR 0022; Compose service `prices-worker`, same
+profile) streams 15-minute-delayed minute bars for your holdings from Alpaca and runs Massive's
+daily closes and corporate actions each night once the session is complete.
 
 ## Entity resolution and the exposure graph
 
@@ -123,16 +138,22 @@ Graduation path: Kafka/Redpanda if event volume outgrows Redis Streams. Event sc
 ### Core tables
 - `entity(id, name, type, cik, figi, lei, public, sector_id, country)`
 - `entity_alias(entity_id, alias, kind, source, valid_from, valid_to, known_at)` (kinds: ticker, name, cusip, isin, figi, review)
-- `account(id, broker, name)` · `holding(account_id, security_id, as_of, qty, cost_basis, ticker, market_value, known_at, doc_id)` · `cash_balance(account_id, as_of, amount, known_at)` · `lot(...)`
+- `account(id, broker, name, external_id, retired_at, retired_reason)` — `external_id` links an account to the broker's own (API syncs only); from `retired_at`, a known time, the account stops counting because another source reports the same money or the broker closed it (ADR 0017). The portfolio at a time is the newest snapshot of every account live then (`graph/snapshots.py`); the same security in two accounts is one holding
+- `holding(account_id, security_id, as_of, qty, cost_basis, ticker, market_value, known_at, doc_id)` · `cash_balance(account_id, as_of, amount, known_at)` · `lot(account_id, security_id, source_id, acquired_at, qty, cost_basis, as_of, known_at, doc_id)` (filled by the E*TRADE API sync; nothing reads it yet)
 - `fund_report(doc_id, fund_id, as_of, known_at, net_assets, total_assets)` · `fund_holding(fund_id, as_of, known_at, doc_id, seq, name, cusip, isin, lei, asset_cat, payoff_profile, country, pct_val, swap_ref, notional, swap_direction, constituent_id, match_method, match_confidence)` — every reported N-PORT line, resolved or not
 - `review_queue(source, source_ref, mention, candidates, proposed_entity_id, confidence, method, status, decided_entity_id)`
 - `connector_cursor(source, cursor)` · `corporate_action(security_id, ticker, kind, ex_date, split_from, split_to, cash_amount, known_at)`
 - `edge(id, src_id, dst_id, type, weight, valid_from, valid_to, confidence, known_at)` — unique on (src, dst, type, valid_from, known_at)
 - `edge_evidence(edge_id, doc_id, section, span_text, url)`
-- `document(id, source, kind, url, published_at, raw_uri, hash)`
-- `document_entity(doc_id, entity_id, confidence, sentiment, relevance)`
+- `document(id, source, kind, url, published_at, raw_uri, hash, title, summary, publisher)` — title, summary and publisher are filled for news only; never the article body
+- `llm_cache(cache_key, prompt_version, model, response, input_tokens, output_tokens, cache_read_tokens)` — one row per paid LLM answer, keyed on the exact prompt text, the prompt version and the model (invariant 8)
+- `document_entity(doc_id, entity_id, confidence, relevance, method, surface, vendor_agrees)` — the companies a document is about, found by our resolver; consumers use confidence ≥ 0.9
+- `document_sentiment(doc_id, entity_id, labeller, version, label, score, probability, scored_text, reasoning, hindsight, computed_at)` — tone of a news article toward one tagged company, per labeller (`finbert` for every tag, `massive` where Massive sent one); deleted with its tag; point-in-time reads exclude `hindsight` rows (ADR 0020)
+- `news_meta(doc_id, known_at, backfilled, vendor_tickers, keywords, vendor_sentiment, tagged_at, cluster_id, event_type, event_rule)` — what is specific to news (ADR 0015); `vendor_sentiment` is Massive's `insights` as sent
+- `filing(entity_id, accession, form, items, report_date, primary_document, url, known_at, doc_id)` — 10-K, 10-Q and 8-K lists from SEC submissions; `known_at` is the acceptance time
 - `price_bar(security_id, ticker, ts, o, h, l, c, v, vwap, source, known_at)` (hypertable; unadjusted; keyed with the ticker so share classes do not collide, ADR 0006)
-- `factor_return(factor, date, ret)` · `factor_loading(security_id, factor, beta, window_end)`
+- `intraday_bar(security_id, ticker, ts, o, h, l, c, v, vwap, trades, source, known_at, doc_id)` (hypertable; one-minute bars for your holdings, 15 minutes delayed, ADR 0022; `known_at` is arrival, a correction moves it; display only, not read point-in-time yet)
+- `factor_return(factor, date, ret, source, known_at, doc_id)` (ret is a decimal fraction) · `factor_loading(security_id, ticker, factor, beta, stderr, n, r_squared, window_start, window_end, as_of)` (`const` is the intercept; `as_of` is when it was estimated)
 - `calendar_event(id, entity_id?, type, scheduled_at, confirmed, source)`
 - `event_study(entity_id, event_type, window, n, mean_ret, median_ret, p25, p75, computed_at)`
 - `social_metric(entity_id, source, bucket_ts, mentions, mention_z, bull_ratio, unique_authors)` (hypertable)
@@ -188,6 +209,20 @@ disruption, labor, regulatory, macro) → exposure join (direct + ETF look-throu
 `impact = exposure_dollars × severity × novelty × source_credibility` → explain with exposure path
 and a one-line "why this matters to you". High-impact items emit signals.
 
+**Built so far (ADR 0015, ADR 0018):** the unfiltered Massive feed and Alpaca's news (streamed) are
+ingested as documents and matched by our own resolver (the vendor's ticker tags only raise or lower
+confidence); clustering is trigram headline similarity within 48 hours plus a shared company,
+across sources, not embeddings; event types are keyword
+rules; impact is scored with fixed severity and credibility tables (assumptions, not measurements);
+`python -m stockiq.news` prints the ranked feed. Sentiment (ADR 0020): FinBERT labels every company
+tag positive, negative or neutral from the headline and the summary sentences naming the company;
+Massive's own labels are kept beside it and marked `hindsight` on backfilled articles; the news
+worker labels new articles after tagging (its image carries the `nlp` extra and uses the GPU through Docker Desktop);
+`python -m stockiq.news_sentiment` labels backlogs from a local run. The feed shows FinBERT's label per story, marked unverified; impact scoring does not use it yet.
+New stories reach open pages live: the worker sends `NOTIFY news_updated` after a sweep and
+`GET /feed/stream` (Server-Sent Events) passes it on. Not built: embeddings, LLM
+disambiguation, the "why this matters to you" line, and signal rows (they wait for the Phase 4 table).
+
 ## Alerts service
 Consume signals → enrich with exposure path → score → dedupe/merge → tier → schedule → deliver →
 record feedback.
@@ -201,11 +236,13 @@ record feedback.
 ## API, frontend, workflow builder
 FastAPI REST + WebSocket:
 - `GET /portfolio/exposure` · `GET /portfolio/attribution?date=` · `GET /feed?since=`
-- **Built so far (Phase 2):** `GET /portfolio/exposure?as_of=&top=` (look-through, per-holding composition, exposure bars, flags, caveats), `GET /edges/{id}/evidence`, `GET /health`. Read-only, no login, bind to 127.0.0.1; expose only over Tailscale or an auth proxy. The rest below are not built.
+- **Built so far (Phase 2):** `GET /portfolio/exposure?as_of=&top=` (look-through, per-holding composition, exposure bars, flags, caveats), `GET /edges/{id}/evidence`, `GET /health`, the review queue (`GET /review`, `GET /review/search`, `POST /review/{id}/accept`, `POST /review/{id}/reject`), and the Home page (ADR 0009): `GET /portfolio/attribution?date=`, `GET /portfolio/attribution/days`, `POST /portfolio/attribution/explain?date=` (the only endpoint that can call the LLM; it writes to the answer cache) and `GET /feed?since=&holding=&sort=&limit=` (companies count from 0.1% of the portfolio with or without a filter, so one holding's stories are always among all of them; `holding` filters to the companies one holding reaches, ranked by the exposure through it; `sort` is `impact` or `newest`, applied before `limit`; an article about several of your companies is listed once, under the one where it matters most), and `GET /filings?holding=&company=&form=&since=&limit=` (the 10-K, 10-Q and 8-K list of the companies at least 1% of the portfolio, or every company one holding reaches at 0.1% or more; newest first by acceptance time, with EDGAR links). ADR 0016 added `GET /portfolio/holdings?as_of=` (the portfolio as a list: value, the latest day's change from the two newest closes, one row per holding with the price paid per share, the gain since, and what it reaches once a fund is opened up; `/portfolio/exposure` holdings carry the same cost fields), `POST /import/holdings` (the Import page: an E*TRADE export or plain rows as JSON text, stored raw first, run through the same connector as the CLI; unresolved symbols are queued for review and named in the response), `GET /import/{id}`, `GET /import` and `POST /import/{id}/rerun` (progress of the follow-up runs: fund holdings, prices, splits and dividends, industry codes, filing lists). The follow-up runs are one worker thread inside the API process with in-memory progress, a stand-in for Dagster. The review, explain and import POSTs are the API's only writes. No login, bind to 127.0.0.1; expose only over Tailscale or an auth proxy. The rest below are not built.
+- Also built (ADR 0022): `/portfolio/holdings` gives each holding a latest price (the newer of its newest daily close and newest 15-minute-delayed minute bar, both known by `as_of`), its change since the last close before it (a weekday evening uses that session's last minute until the official close arrives), and a value at that price; the totals and the gain since buying use those values. `GET /feed/stream` also sends `prices` when the prices worker stores bars.
+- Also built (ADR 0020): each `/feed` item carries `tone` (FinBERT's label and score, Massive's beside it), and `GET /feed/stream` is a Server-Sent Events stream that says `news` when the worker has stored or labelled articles, so pages refetch the feed at once (one-way, so SSE instead of the WebSocket below; one database LISTEN connection per open page).
 - `GET /timeline?from=&to=` · `GET /entities/{id}` · `GET /signals?module=&entity=`
 - `GET/POST /alerts` · `POST /alerts/{id}/feedback` · CRUD `/rules` · `WS /stream`
 
-Pages: Home, Exposure (a drill-down: portfolio → holding → filed evidence, with a by-company lens), Timeline, Entity, Alerts inbox, Review queue.
+Pages (ADR 0016): Home (three cards, Cameron 2026-12-19: the portfolio at the latest prices with its change since last close, the total gain and the holdings with their look-through note; today's 10-K, 10-Q and 8-K filings from the companies at least 1% of the portfolio; all of today's news newest first. All three update live over `GET /feed/stream`. On wide screens Home is a grid dashboard: from 1000px the portfolio spans the top with filings and news side by side; from 1400px the portfolio and filings share the left column and the news fills the right), Holdings (a drill-down: portfolio → holding → filed evidence, with a by-company lens), News, Filings (filtered by holding, company, kind and window; linked from each holding), Settings (Import, Review queue, about). The Why it moved page, Home's line about it and Home's "What stands out" card were removed at Cameron's request on 2026-12-19 (the flags stay on Holdings); the attribution endpoints stay, with no page reading them. Later: Timeline, Entity, Alerts inbox. Default wording is plain language, mapped in one frontend file; technical terms stay in the notes and drawers. Each person runs their own copy; one shared instance would need its own ADR.
 
 Workflow-builder nodes (trading platform): Sources (Holdings, Entity Signals, News Feed, Calendar),
 Transforms (Exposure Filter, Event Study, Sentiment Z-Score, Insider Cluster), Logic (Threshold,
@@ -230,7 +267,7 @@ AND/OR, Cooldown), Sinks (Alert, Digest, Webhook). Nodes call the same API.
 | Observability | structured logs, Prometheus + Grafana | Sentry |
 
 ## Security, compliance, cost
-- Secrets in a secrets manager or SOPS-encrypted env; never plaintext in DB or logs. Read-only brokerage scopes.
+- Secrets in a secrets manager or SOPS-encrypted env; never plaintext in DB or logs. Read-only brokerage scopes. One exception (ADR 0017): E*TRADE has no read-only key, so its client is limited in code to three read endpoints and its tokens stay in memory.
 - Expose over Tailscale or behind an auth proxy. Encrypt DB backups.
 - Respect API terms (Reddit content personal and non-commercial; Arctic Shift states no terms, see ADR 0004; market-data no redistribution, SEC User-Agent + rate limits). No prohibited scraping. Store summaries + links, not articles.
 - LLM only on pre-filtered items, cached by document hash + prompt version. Monthly budget caps per paid API.
@@ -249,6 +286,6 @@ AND/OR, Cooldown), Sinks (Alert, Digest, Webhook). Nodes call the same API.
 ## Open questions (Cameron decides)
 - ~~Market-data provider~~ Decided: Massive free for the PoC (ADR 0005).
 - Brokerage aggregator, and broker support.
-- ~~E*TRADE read-only access~~ Moot: the E*TRADE API connector was dropped (ADR 0002 superseded).
+- ~~E*TRADE read-only access~~ Decided 2026-11-08: no read-only key exists; Cameron approved an exception with a read-only client (ADR 0017).
 - ~~Dashboard as a separate app or pages inside the trading platform.~~ Decided 2026-11-08: a separate app in `frontend/` (ADR 0003).
 - 13F manager watchlist.
