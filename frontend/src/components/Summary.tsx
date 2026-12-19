@@ -1,24 +1,14 @@
-import type { ExposureResponse, Flag } from "../api/types";
+import type { ExposureResponse } from "../api/types";
 import { dateLabel, money, num, percent } from "../lib/format";
+import { flagSentence, spreadSentence } from "../lib/labels";
 
-const BASIS_WORDS: Record<string, string> = {
-  funded: "of your money",
-  economic: "of your money, counting swaps",
-};
-
-function flagSentence(f: Flag): string {
-  if (f.kind === "coverage") {
-    return `${percent(f.share)} of your portfolio is stock in funds not yet tied to a company`;
-  }
-  return `${f.name} is ${percent(f.share)} ${BASIS_WORDS[f.basis] ?? ""} (${f.kind})`;
-}
-
-/** The hero figure and the handful of numbers that frame the drill-down. */
+/** The hero figure and the handful of numbers that frame the drill-down, in plain words. */
 export function Summary({ data }: { data: ExposureResponse }) {
   const economic = data.herfindahl.find((h) => h.basis === "economic");
   const funded = data.herfindahl.find((h) => h.basis === "funded");
   const largest = data.exposure[0];
   const snapshots = Object.values(data.snapshot_as_of).map(dateLabel);
+  const spread = economic ?? funded;
 
   return (
     <section className="summary">
@@ -31,13 +21,13 @@ export function Summary({ data }: { data: ExposureResponse }) {
       </div>
       <dl className="kpis">
         <div className="kpi">
-          <dt>Traced to companies</dt>
+          <dt>Opened up to companies</dt>
           <dd>{percent(data.covered_fraction, 0)}</dd>
-          <p className="muted">the rest is cash, collateral and derivatives</p>
+          <p className="muted">the rest is cash, collateral and derivatives inside funds</p>
         </div>
         {largest && (
           <div className="kpi">
-            <dt>Largest exposure</dt>
+            <dt>Biggest single company</dt>
             <dd>{percent(largest.total_share, 0)}</dd>
             <p className="muted">
               {largest.name}
@@ -45,12 +35,13 @@ export function Summary({ data }: { data: ExposureResponse }) {
             </p>
           </div>
         )}
-        {economic && (
+        {spread && (
           <div className="kpi">
-            <dt>Effective companies</dt>
-            <dd>{num(economic.effective_n).toFixed(1)}</dd>
+            <dt>Spread across</dt>
+            <dd>about {num(spread.effective_n) < 10 ? num(spread.effective_n).toFixed(1) : Math.round(num(spread.effective_n))} companies</dd>
             <p className="muted">
-              counting swaps{funded ? `; ${num(funded.effective_n).toFixed(1)} by money held` : ""} (Herfindahl {num(economic.hhi).toFixed(2)})
+              {spread.basis === "economic" ? "counting swaps" : "by money held"}
+              {economic && funded && `; ${num(funded.effective_n).toFixed(1)} by money held`}
             </p>
           </div>
         )}
@@ -67,6 +58,7 @@ export function Summary({ data }: { data: ExposureResponse }) {
           ))}
         </ul>
       )}
+      {spread && <p className="muted spread-note">{spreadSentence(spread.effective_n, spread.basis === "economic")}.</p>}
     </section>
   );
 }

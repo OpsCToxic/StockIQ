@@ -38,6 +38,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/attribution/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attribution Days
+         * @description The days the factors explain least: where an explanation is worth reading.
+         */
+        get: operations["attribution_days_portfolio_attribution_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/attribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Attribution */
+        get: operations["portfolio_attribution_portfolio_attribution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/attribution/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Explanation
+         * @description Write (or return the cached) explanation for one day.
+         *
+         *     The only endpoint that can call the LLM.
+         */
+        post: operations["write_explanation_portfolio_attribution_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed
+         * @description News ranked by how much it could matter to your money, including what you hold through
+         *     funds and swaps. The score is a relative ranking, not dollars at risk.
+         *
+         *     Companies count from 0.1% of the portfolio. With `holding` (a ticker such as VOO), only the
+         *     companies that holding reaches, ranked by the exposure through it. `sort=newest` orders by
+         *     publication time instead of impact; the `limit` applies after sorting, so it keeps the
+         *     newest stories, not the top-ranked ones.
+         */
+        get: operations["feed_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Filings
+         * @description 10-K, 10-Q and 8-K filings of the companies behind your holdings, newest first.
+         *
+         *     `company` narrows to one of the covered companies (an entity id from `companies`).
+         */
+        get: operations["filings_filings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Review */
+        get: operations["list_review_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/review/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Entities */
+        get: operations["search_entities_review_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/review/{queue_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Item */
+        post: operations["accept_item_review__queue_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/review/{queue_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Item */
+        post: operations["reject_item_review__queue_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolio/holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Holdings */
+        get: operations["portfolio_holdings_portfolio_holdings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import/holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Holdings */
+        post: operations["import_holdings_import_holdings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Import Status */
+        get: operations["import_status_import__import_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Import
+         * @description The newest run, so the Import page can show progress after a reload.
+         */
+        get: operations["latest_import_import_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import/{import_id}/rerun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rerun Import
+         * @description Start the follow-up runs again (every step is idempotent).
+         */
+        post: operations["rerun_import_import__import_id__rerun_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feed/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed Stream
+         * @description Tells an open page when new news is ready, so it can fetch the feed again.
+         */
+        get: operations["feed_stream_feed_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -59,6 +345,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AttributionResponse */
+        AttributionResponse: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Report As Of
+             * Format: date-time
+             */
+            report_as_of: string;
+            /**
+             * Newest Explainable Day
+             * Format: date
+             */
+            newest_explainable_day: string;
+            /** Pro Forma */
+            pro_forma: boolean;
+            /**
+             * Holdings Snapshot As Of
+             * Format: date-time
+             */
+            holdings_snapshot_as_of: string;
+            /** Window Days */
+            window_days: number;
+            /** Start Value */
+            start_value: string;
+            /** Change */
+            change: string;
+            /** Change Share */
+            change_share: string;
+            /** Parts */
+            parts: components["schemas"]["PartOut"][];
+            /** Holdings */
+            holdings: components["schemas"]["HoldingPartOut"][];
+            /** Companies */
+            companies: components["schemas"]["CompanyPartOut"][];
+            /** Fund Difference */
+            fund_difference: string | null;
+            /** Skipped */
+            skipped: string[];
+            explanation: components["schemas"]["ExplanationOut"];
+        };
         /**
          * BreakdownItemOut
          * @description One filed line inside a breakdown category: a money-market fund, a swap, a debt holding.
@@ -109,6 +439,123 @@ export interface components {
             /** Items */
             items: components["schemas"]["BreakdownItemOut"][];
         };
+        /** CandidateOut */
+        CandidateOut: {
+            /** Entity Id */
+            entity_id: number;
+            /** Name */
+            name: string;
+            /** Score */
+            score: string;
+            /** Via */
+            via: string;
+        };
+        /** CompanyPartOut */
+        CompanyPartOut: {
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
+            /** Exposure */
+            exposure: string;
+            /** Day Return */
+            day_return: string;
+            /** Total Dollars */
+            total_dollars: string;
+            /** Specific Dollars */
+            specific_dollars: string;
+            /** Has Loadings */
+            has_loadings: boolean;
+        };
+        /** DayOut */
+        DayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Change */
+            change: string;
+            /** Specific */
+            specific: string;
+        };
+        /** DaysResponse */
+        DaysResponse: {
+            /**
+             * Newest Explainable Day
+             * Format: date
+             */
+            newest_explainable_day: string;
+            /** Days */
+            days: components["schemas"]["DayOut"][];
+        };
+        /** Decision */
+        Decision: {
+            /** Entity Id */
+            entity_id: number;
+        };
+        /** DocumentOut */
+        DocumentOut: {
+            /** N */
+            n: number;
+            /** Kind */
+            kind: string;
+            /** Company */
+            company: string;
+            /**
+             * Known At
+             * Format: date-time
+             */
+            known_at: string;
+            /** Url */
+            url: string;
+            /**
+             * Form
+             * @default
+             */
+            form: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: string[];
+            /**
+             * Item Labels
+             * @default []
+             */
+            item_labels: string[];
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Publisher
+             * @default
+             */
+            publisher: string;
+            /**
+             * Event Type
+             * @default
+             */
+            event_type: string;
+        };
+        /** EntityHit */
+        EntityHit: {
+            /** Entity Id */
+            entity_id: number;
+            /** Name */
+            name: string;
+            /** Cik */
+            cik: string | null;
+            /** Similarity */
+            similarity: number;
+        };
         /** EvidenceOut */
         EvidenceOut: {
             /** Doc Id */
@@ -147,6 +594,43 @@ export interface components {
             total: number;
             /** Evidence */
             evidence: components["schemas"]["EvidenceOut"][];
+        };
+        /** ExplanationOut */
+        ExplanationOut: {
+            /** Status */
+            status: string;
+            /** Message */
+            message: string;
+            /**
+             * Sentences
+             * @default []
+             */
+            sentences: components["schemas"]["SentenceOut"][];
+            /**
+             * Documents
+             * @default []
+             */
+            documents: components["schemas"]["DocumentOut"][];
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+            /**
+             * Prompt Version
+             * @default
+             */
+            prompt_version: string;
+            /**
+             * Cache Key
+             * @default
+             */
+            cache_key: string;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
         };
         /** ExposureBarOut */
         ExposureBarOut: {
@@ -217,6 +701,128 @@ export interface components {
             /** Caveats */
             caveats: string[];
         };
+        /** FeedItemOut */
+        FeedItemOut: {
+            /** Id */
+            id: number;
+            /** Headline */
+            headline: string;
+            /** Summary */
+            summary: string | null;
+            /** Publisher */
+            publisher: string | null;
+            /** Url */
+            url: string;
+            /**
+             * Known At
+             * Format: date-time
+             */
+            known_at: string;
+            /** Company */
+            company: string;
+            /** Company Share */
+            company_share: string;
+            /** Via */
+            via: string[];
+            /** Event Type */
+            event_type: string | null;
+            /** Why */
+            why: string;
+            /** Impact */
+            impact: number;
+            /** Exposure Dollars */
+            exposure_dollars: number;
+            /** Severity */
+            severity: number;
+            /** Novelty */
+            novelty: number;
+            /** Credibility */
+            credibility: number;
+            tone?: components["schemas"]["ToneOut"] | null;
+        };
+        /** FeedResponse */
+        FeedResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Holding */
+            holding: string | null;
+            /** Holdings */
+            holdings: string[];
+            /** Sort */
+            sort: string;
+            /** Items */
+            items: components["schemas"]["FeedItemOut"][];
+        };
+        /** FilingCompanyOut */
+        FilingCompanyOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Share */
+            share: string;
+            /** Via */
+            via: string[];
+        };
+        /** FilingOut */
+        FilingOut: {
+            /** Id */
+            id: number;
+            /** Company Id */
+            company_id: number;
+            /** Company */
+            company: string;
+            /** Form */
+            form: string;
+            /** Form Label */
+            form_label: string;
+            /** Items */
+            items: string[];
+            /** Item Labels */
+            item_labels: string[];
+            /** Report Date */
+            report_date: string | null;
+            /**
+             * Known At
+             * Format: date-time
+             */
+            known_at: string;
+            /** Url */
+            url: string;
+        };
+        /** FilingsResponse */
+        FilingsResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Holding */
+            holding: string | null;
+            /** Holdings */
+            holdings: string[];
+            /** Form */
+            form: string;
+            /** Companies */
+            companies: components["schemas"]["FilingCompanyOut"][];
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["FilingOut"][];
+        };
         /** FlagOut */
         FlagOut: {
             /** Kind */
@@ -266,6 +872,225 @@ export interface components {
             report_as_of: string | null;
             /** Segments */
             segments: components["schemas"]["SegmentOut"][];
+            /** Qty */
+            qty?: string | null;
+            /** Cost Basis */
+            cost_basis?: string | null;
+            /** Price Paid */
+            price_paid?: string | null;
+            /** Gain */
+            gain?: string | null;
+            /** Gain Share */
+            gain_share?: string | null;
+        };
+        /** HoldingPartOut */
+        HoldingPartOut: {
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
+            /** Start Value */
+            start_value: string;
+            /** Day Return */
+            day_return: string;
+            /** Specific Dollars */
+            specific_dollars: string;
+            /** Betas From Days */
+            betas_from_days: number;
+            /** R Squared */
+            r_squared: string;
+        };
+        /** HoldingRowOut */
+        HoldingRowOut: {
+            /** Holding Id */
+            holding_id: number;
+            /** Ticker */
+            ticker: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Qty */
+            qty: string;
+            /** Value */
+            value: string;
+            /** Share */
+            share: string;
+            /** Cost Basis */
+            cost_basis: string | null;
+            /** Price Paid */
+            price_paid: string | null;
+            /** Gain */
+            gain: string | null;
+            /** Gain Share */
+            gain_share: string | null;
+            /** Price Date */
+            price_date: string | null;
+            /** Last Close */
+            last_close: string | null;
+            /** Prev Close */
+            prev_close: string | null;
+            /** Day Return */
+            day_return: string | null;
+            /** Day Change */
+            day_change: string | null;
+            /** Companies */
+            companies: number;
+            /** Top Company */
+            top_company: string | null;
+            /** Top Company Share */
+            top_company_share: string | null;
+            /** Has Swaps */
+            has_swaps: boolean;
+            /** Report As Of */
+            report_as_of: string | null;
+            /** Latest Price */
+            latest_price: string | null;
+            /** Latest At */
+            latest_at: string | null;
+            /** Latest Delayed */
+            latest_delayed: boolean;
+            /** Latest Value */
+            latest_value: string;
+            /** Latest Change */
+            latest_change: string | null;
+            /** Latest Return */
+            latest_return: string | null;
+            /** Latest Since */
+            latest_since: string | null;
+            /** Latest Since Provisional */
+            latest_since_provisional: boolean;
+        };
+        /** HoldingsResponse */
+        HoldingsResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Snapshot As Of */
+            snapshot_as_of: {
+                [key: string]: string;
+            };
+            /** Total Value */
+            total_value: string;
+            /** Cash */
+            cash: string;
+            /** Price Date */
+            price_date: string | null;
+            /** Day Change */
+            day_change: string | null;
+            /** Day Change Share */
+            day_change_share: string | null;
+            /** Priced */
+            priced: number;
+            /** Unpriced */
+            unpriced: string[];
+            /** Cost Basis */
+            cost_basis: string | null;
+            /** Gain */
+            gain: string | null;
+            /** Gain Share */
+            gain_share: string | null;
+            /** Uncosted */
+            uncosted: string[];
+            /** Holdings */
+            holdings: components["schemas"]["HoldingRowOut"][];
+            /** Flags */
+            flags: components["schemas"]["FlagOut"][];
+            /** Herfindahl */
+            herfindahl: components["schemas"]["HerfindahlOut"][];
+            /** Covered Fraction */
+            covered_fraction: string;
+            /** Fund Report Dates */
+            fund_report_dates: {
+                [key: string]: string;
+            };
+            /** Latest Value */
+            latest_value: string;
+            /** Latest At */
+            latest_at: string | null;
+            /** Latest Change */
+            latest_change: string | null;
+            /** Latest Change Share */
+            latest_change_share: string | null;
+            /** Latest Since */
+            latest_since: string | null;
+            /** Latest Delayed Minutes */
+            latest_delayed_minutes: number;
+        };
+        /** ImportRequest */
+        ImportRequest: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "etrade_csv" | "rows";
+            /** Content */
+            content: string;
+            /** Account Name */
+            account_name?: string | null;
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Run Pipeline
+             * @default true
+             */
+            run_pipeline: boolean;
+        };
+        /** ImportResponse */
+        ImportResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "imported" | "unresolved" | "invalid";
+            /** Message */
+            message: string;
+            /** Import Id */
+            import_id?: number | null;
+            /** Account Name */
+            account_name?: string | null;
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Positions
+             * @default 0
+             */
+            positions: number;
+            /** Cash */
+            cash?: string | null;
+            /** Total Value */
+            total_value?: string | null;
+            /**
+             * Priced From Closes
+             * @default {}
+             */
+            priced_from_closes: {
+                [key: string]: string;
+            };
+            /**
+             * Unresolved
+             * @default []
+             */
+            unresolved: components["schemas"]["UnresolvedOut"][];
+            pipeline?: components["schemas"]["JobOut"] | null;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done";
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Steps */
+            steps: components["schemas"]["StepOut"][];
         };
         /** Line */
         Line: {
@@ -289,6 +1114,45 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** PartOut */
+        PartOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Dollars */
+            dollars: string;
+            /** Share Of Portfolio */
+            share_of_portfolio: string;
+        };
+        /** ReviewItemOut */
+        ReviewItemOut: {
+            /** Id */
+            id: number;
+            /** Source Ref */
+            source_ref: string;
+            /** Mention */
+            mention: {
+                [key: string]: unknown;
+            };
+            /** Method */
+            method: string;
+            /** Confidence */
+            confidence: string;
+            /** Proposed Entity Id */
+            proposed_entity_id: number | null;
+            /** Proposed */
+            proposed: string | null;
+            /** Candidates */
+            candidates: components["schemas"]["CandidateOut"][];
+        };
+        /** ReviewQueueResponse */
+        ReviewQueueResponse: {
+            /** Pending Total */
+            pending_total: number;
+            /** Items */
+            items: components["schemas"]["ReviewItemOut"][];
+        };
         /** SegmentOut */
         SegmentOut: {
             /**
@@ -311,6 +1175,62 @@ export interface components {
             provisional: boolean;
             /** Note */
             note?: string | null;
+        };
+        /** SentenceOut */
+        SentenceOut: {
+            /** Text */
+            text: string;
+            /** Citations */
+            citations: number[];
+        };
+        /** StepOut */
+        StepOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "done" | "skipped" | "failed";
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+        };
+        /**
+         * ToneOut
+         * @description The tone of an article toward one company (ADR 0020): a model's reading of the wording, not
+         *     checked by hand and not a forecast.
+         */
+        ToneOut: {
+            /** Label */
+            label: string;
+            /** Score */
+            score: string;
+            /** Model */
+            model: string;
+            /** Vendor Label */
+            vendor_label: string | null;
+            /** Vendor Reasoning */
+            vendor_reasoning: string | null;
+            /** Vendor Hindsight */
+            vendor_hindsight: boolean | null;
+        };
+        /** UnresolvedOut */
+        UnresolvedOut: {
+            /** Symbol */
+            symbol: string;
+            /** Review Id */
+            review_id: number | null;
+            /** Method */
+            method: string;
+            /** Candidates */
+            candidates: {
+                [key: string]: string;
+            }[];
         };
         /** ValidationError */
         ValidationError: {
@@ -395,6 +1315,458 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attribution_days_portfolio_attribution_days_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaysResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_attribution_portfolio_attribution_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttributionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_explanation_portfolio_attribution_explain_post: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_feed_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                limit?: number;
+                holding?: string | null;
+                sort?: "impact" | "newest";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filings_filings_get: {
+        parameters: {
+            query?: {
+                holding?: string | null;
+                company?: number | null;
+                form?: "all" | "annual" | "quarterly" | "current";
+                since?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_review_review_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_entities_review_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_item_review__queue_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_item_review__queue_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                queue_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_holdings_portfolio_holdings_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldingsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_holdings_import_holdings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_status_import__import_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_import_import_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"] | null;
+                };
+            };
+        };
+    };
+    rerun_import_import__import_id__rerun_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_stream_feed_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

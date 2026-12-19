@@ -1,6 +1,6 @@
 import type { ExposureResponse, Holding } from "../api/types";
 import { isDirectStock, kindTotals } from "../lib/drill";
-import { dateLabel, money, num, percent } from "../lib/format";
+import { dateLabel, money, num, percent, price, signed, signedPercent } from "../lib/format";
 import { StackedBar, Swatch, type BarPart } from "./StackedBar";
 
 export type Lens = "holdings" | "companies";
@@ -101,8 +101,8 @@ function HoldingsLens({ data, hues, onOpenHolding }: Pick<Props, "data" | "hues"
               <div className="h-head">
                 <Swatch fill="hatch" />
                 <span className="h-ticker">Cash</span>
-                <span className="h-name">At your broker</span>
               </div>
+              <span className="h-name">At your broker</span>
               <div className="h-figures">
                 <b>{money(cash)}</b>
                 <span className="muted">{percent(cash / total)}</span>
@@ -138,15 +138,24 @@ function HoldingCard({ holding, hue, onOpen }: { holding: Holding; hue: string; 
       <div className="h-head">
         <Swatch fill={hue} />
         <span className="h-ticker">{holding.holding}</span>
-        <span className="h-name">{holding.name}</span>
         <span className="h-go" aria-hidden="true">
           ›
         </span>
       </div>
+      <span className="h-name">{holding.name}</span>
       <div className="h-figures">
         <b>{money(holding.value)}</b>
         <span className="muted">{percent(holding.share)} of your portfolio</span>
       </div>
+      {holding.price_paid != null && holding.gain != null && holding.gain_share != null && (
+        <div className="h-paid muted">
+          Paid {price(holding.price_paid)} a share ·{" "}
+          <span className={num(holding.gain) > 0 ? "gain" : num(holding.gain) < 0 ? "loss" : ""}>
+            {signed(holding.gain)} ({signedPercent(holding.gain_share, 1)})
+          </span>{" "}
+          since you bought
+        </div>
+      )}
       <div className="strip" aria-hidden="true">
         {strip.map((s) => (
           <span key={s.key} className={`strip-seg ${s.fill === "hatch" ? "hatched" : ""}`} style={{ flexGrow: s.value / gross, background: s.fill === "hatch" ? undefined : s.fill }} title={`${s.label}: ${money(s.value)}`} />

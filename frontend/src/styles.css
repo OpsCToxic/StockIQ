@@ -1,18 +1,32 @@
-/* Colour tokens. Categorical slots are the validated reference palette (dataviz skill), stepped
-   separately for the dark surface. They are defined for both the OS setting and a data-theme
-   attribute, so a manual theme switch can win either way. */
+/* Colour tokens: the DeFi-inspired skin, in near-black navy with an electric-blue accent. Dark is the default look (index.html sets data-theme
+   before paint; the toggle in the app bar flips it). The eight categorical slots are the validated
+   reference palette (dataviz skill), re-checked against these card surfaces (#ffffff, #0b101b).
+   Gain and loss are a cyan and coral pair, not green and red: green/red fails colour-blind
+   separation (deutan delta E under 4); this pair passes in both themes, and the sign is always in
+   the text too. Text-grade steps (--gain-text, --loss-text) clear 4.5:1 on the card. */
 :root {
   color-scheme: light;
-  --surface-0: #f4f4f1;
+  /* Scroll bars take the theme's own colours; var() resolves after the dark overrides below. */
+  --scroll-thumb: color-mix(in srgb, var(--text-muted) 38%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--accent) 75%, transparent);
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, "Inter var", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --accent-grad: linear-gradient(135deg, #2b6cff 0%, #0f4be0 100%);
+  --surface-0: #f2f5fa;
   --surface-1: #ffffff;
-  --surface-2: #f3f2ef;
-  --track: #ecebe7;
-  --border: #e2e1dc;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #6b6a66;
+  --surface-2: #eef2f8;
+  --track: #e6ebf3;
+  --border: #dde3ee;
+  --text-primary: #0a0f1c;
+  --text-secondary: #46506a;
+  --text-muted: #5f6a84;
   --on-fill: #ffffff;
-  --accent: #2a78d6;
+  --accent: #1d5fe0;
+  --accent-2: #0a93a6;
+  --hero-grad: linear-gradient(120deg, #0b2f8f 0%, #1d6fe0 100%);
+  --edge-grad: linear-gradient(135deg, rgba(43, 108, 255, 0.4), rgba(10, 147, 166, 0.14) 38%, #dde3ee 72%);
+  --glow-1: rgba(37, 99, 235, 0.08);
+  --glow-2: rgba(14, 165, 233, 0.07);
   --error: #b3261e;
   --series-1: #2a78d6;
   --series-2: #eb6834;
@@ -22,28 +36,37 @@
   --series-6: #008300;
   --series-7: #6250d6;
   --series-8: #e34948;
-  --node-neutral: #8a8985;
-  --node-muted: #b9b8b3;
-  --hatch-bg: #d9d8d3;
+  --node-neutral: #8791a8;
+  --node-muted: #b7bfd0;
+  --hatch-bg: #d9dfea;
   --hatch-fg: #ffffff;
-  --shadow: 0 1px 2px rgba(20, 20, 18, 0.05), 0 8px 24px rgba(20, 20, 18, 0.06);
-  --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.18);
+  --gain: #0a93a6;
+  --loss: #e0464f;
+  --gain-text: #077484;
+  --loss-text: #c22f3b;
+  --shadow: 0 1px 2px rgba(10, 20, 50, 0.05), 0 10px 30px rgba(20, 50, 120, 0.08);
+  --shadow-drawer: -12px 0 40px rgba(8, 16, 40, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --surface-0: #121212;
-    --surface-1: #1a1a19;
-    --surface-2: #242423;
-    --track: #2a2a28;
-    --border: #3a3a38;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #a9a89d;
+    --surface-0: #04060b;
+    --surface-1: #0b101b;
+    --surface-2: #121a2b;
+    --track: #18233a;
+    --border: #1c2944;
+    --text-primary: #e9eefb;
+    --text-secondary: #aeb8d0;
+    --text-muted: #8e9ab6;
     --on-fill: #ffffff;
-    --accent: #3987e5;
-    --error: #f2b8b5;
+    --accent: #6ea8ff;
+    --accent-2: #4fd8ee;
+    --hero-grad: linear-gradient(120deg, #f2f6ff 0%, #8fbaff 100%);
+    --edge-grad: linear-gradient(135deg, rgba(74, 134, 255, 0.5), rgba(79, 216, 238, 0.12) 38%, #1c2944 72%);
+    --glow-1: rgba(37, 99, 235, 0.16);
+    --glow-2: rgba(14, 165, 233, 0.07);
+    --error: #ffb4ab;
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
@@ -52,28 +75,37 @@
     --series-6: #008300;
     --series-7: #9085e9;
     --series-8: #e66767;
-    --node-neutral: #7a7975;
-    --node-muted: #55544f;
-    --hatch-bg: #3a3a38;
-    --hatch-fg: #1a1a19;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --node-neutral: #77839f;
+    --node-muted: #3d4a68;
+    --hatch-bg: #1c2944;
+    --hatch-fg: #0b101b;
+    --gain: #0fa3b8;
+    --loss: #f0556a;
+    --gain-text: #45cfe3;
+    --loss-text: #ff7d90;
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 40px rgba(0, 0, 0, 0.55);
     --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.6);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-0: #121212;
-  --surface-1: #1a1a19;
-  --surface-2: #242423;
-  --track: #2a2a28;
-  --border: #3a3a38;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #a9a89d;
+  --surface-0: #04060b;
+  --surface-1: #0b101b;
+  --surface-2: #121a2b;
+  --track: #18233a;
+  --border: #1c2944;
+  --text-primary: #e9eefb;
+  --text-secondary: #aeb8d0;
+  --text-muted: #8e9ab6;
   --on-fill: #ffffff;
-  --accent: #3987e5;
-  --error: #f2b8b5;
+  --accent: #6ea8ff;
+  --accent-2: #4fd8ee;
+  --hero-grad: linear-gradient(120deg, #f2f6ff 0%, #8fbaff 100%);
+  --edge-grad: linear-gradient(135deg, rgba(74, 134, 255, 0.5), rgba(79, 216, 238, 0.12) 38%, #1c2944 72%);
+  --glow-1: rgba(37, 99, 235, 0.16);
+  --glow-2: rgba(14, 165, 233, 0.07);
+  --error: #ffb4ab;
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
@@ -82,11 +114,15 @@
   --series-6: #008300;
   --series-7: #9085e9;
   --series-8: #e66767;
-  --node-neutral: #7a7975;
-  --node-muted: #55544f;
-  --hatch-bg: #3a3a38;
-  --hatch-fg: #1a1a19;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --node-neutral: #77839f;
+  --node-muted: #3d4a68;
+  --hatch-bg: #1c2944;
+  --hatch-fg: #0b101b;
+  --gain: #0fa3b8;
+  --loss: #f0556a;
+  --gain-text: #45cfe3;
+  --loss-text: #ff7d90;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 40px rgba(0, 0, 0, 0.55);
   --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.6);
 }
 
@@ -96,23 +132,29 @@
 
 body {
   margin: 0;
-  background: var(--surface-0);
+  overflow-x: clip;
+  background:
+    radial-gradient(900px 520px at 8% -8%, var(--glow-1), transparent 62%),
+    radial-gradient(820px 520px at 100% 0%, var(--glow-2), transparent 58%),
+    var(--surface-0);
+  background-attachment: fixed;
   color: var(--text-primary);
-  font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 15px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
 main {
-  max-width: 1080px;
+  --page-max: 1120px; /* the app bar lines its contents up with this */
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 28px 16px 64px;
+  padding: 0 16px 72px;
 }
 
 h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.2px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
 }
 
 h2 {
@@ -164,9 +206,12 @@ button {
   color: var(--text-primary);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: 12px;
+  padding: 6px 12px;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 input[type="date"] {
@@ -205,13 +250,32 @@ button.link:hover {
 .topbar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 16px;
   flex-wrap: wrap;
+  margin: 26px 0 16px;
 }
 
 .topbar .muted {
   margin: 2px 0 0;
+}
+
+/* Home has no visible title; keep the gap under the app bar. */
+.topbar.topbar-hidden {
+  margin: 0 0 24px;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .asof {
@@ -240,12 +304,32 @@ button.link:hover {
   margin-bottom: 20px;
 }
 
+/* The portfolio value with its two changes beside it; they drop below it when space runs out. */
+.hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 28px;
+  row-gap: 4px;
+}
+
+.hero-deltas .delta {
+  margin: 2px 0;
+}
+
 .hero-value {
   margin: 0;
-  font-size: 44px;
+  font-family: var(--mono);
+  font-size: 48px;
   line-height: 1.1;
-  font-weight: 650;
-  letter-spacing: -1px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  color: var(--text-primary);
+  background: var(--hero-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  width: fit-content;
 }
 
 .kpis {
@@ -256,23 +340,27 @@ button.link:hover {
 }
 
 .kpi {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px 16px;
+  background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--edge-grad) border-box;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  padding: 16px 18px;
   box-shadow: var(--shadow);
 }
 
 .kpi dt {
-  font-size: 13px;
-  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .kpi dd {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
+  font-family: var(--mono);
   font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.5px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
 }
 
 .kpi .muted {
@@ -291,9 +379,9 @@ button.link:hover {
 
 .flags li {
   font-size: 13px;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: var(--surface-1);
+  background: var(--surface-2);
   border: 1px solid var(--border);
 }
 
@@ -304,10 +392,10 @@ button.link:hover {
 
 /* ---- the drill-down card ---- */
 .card {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 20px 22px 22px;
+  background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--edge-grad) border-box;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  padding: 22px 24px 24px;
   box-shadow: var(--shadow);
 }
 
@@ -371,7 +459,7 @@ button.link:hover {
 
 .lens {
   display: inline-flex;
-  padding: 3px;
+  padding: 4px;
   margin-bottom: 14px;
   background: var(--surface-2);
   border-radius: 999px;
@@ -388,10 +476,10 @@ button.link:hover {
 }
 
 .lens button[aria-selected="true"] {
-  background: var(--surface-1);
-  color: var(--text-primary);
+  background: var(--accent-grad);
+  color: var(--on-fill);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 14px rgba(43, 108, 255, 0.35);
 }
 
 .level-head {
@@ -581,12 +669,17 @@ button.hcard:hover {
 }
 
 .h-name {
+  display: block; /* the name sits on its own line under the ticker */
   color: var(--text-secondary);
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex: 1;
+  margin-top: 2px;
+}
+
+.h-head .h-go {
+  margin-left: auto;
 }
 
 .h-go,
@@ -716,12 +809,36 @@ button.row:hover {
 .chip {
   display: inline-block;
   margin-left: 8px;
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
-  border: 1px dashed var(--text-muted);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   vertical-align: 1px;
+}
+
+/* Source chip: one colour per publisher, mixed so it reads in light and dark. */
+.source-chip {
+  --src: hsl(var(--src-hue) 65% 48%);
+  margin-left: 0;
+  font-weight: 600;
+  border-color: var(--src);
+  background: var(--surface-1);
+  color: var(--text-primary);
+}
+
+.source-chip::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--src);
 }
 
 .r-track {
@@ -899,4 +1016,990 @@ button.r-go {
   font-size: 12px;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* ---- page switch and the review page ---- */
+.pages {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.pages a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pages a[aria-current="page"] {
+  background: var(--accent-grad);
+  color: var(--on-fill);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(43, 108, 255, 0.35);
+}
+
+input[type="search"] {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.review-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.review-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.review-mention h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.review-mention p {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.review-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.choice button.primary {
+  background: var(--accent-grad);
+  border-color: transparent;
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.choice-search form {
+  display: flex;
+  gap: 8px;
+}
+
+.choice-search .choice {
+  margin-top: 8px;
+}
+
+button.none {
+  align-self: flex-start;
+  background: none;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 760px) {
+  .review-item {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- home: the feed (ADR 0009) ---- */
+.home-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.home-head h2 {
+  margin: 0;
+}
+
+.day-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+
+.chip-button {
+  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.chip-button.selected {
+  border-color: var(--accent);
+  background: var(--surface-1);
+  box-shadow: 0 0 0 3px var(--glow-1);
+  font-weight: 600;
+}
+
+.primary-action {
+  background: var(--accent-grad);
+  border-color: transparent;
+  color: var(--on-fill);
+  font-weight: 600;
+  padding: 8px 16px;
+  box-shadow: 0 6px 18px rgba(43, 108, 255, 0.35);
+}
+
+ol.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.feed-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.feed-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.feed-headline {
+  display: block;
+  margin: 4px 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.feed-summary {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.feed-why {
+  margin: 0;
+}
+
+/* Tone chip (ADR 0020): the colour repeats the word, so it never carries the meaning alone. */
+.tone-chip {
+  margin-left: 0;
+  cursor: help;
+}
+
+.tone-positive {
+  color: var(--gain-text);
+  border-color: var(--gain-text);
+}
+
+.tone-negative {
+  color: var(--loss-text);
+  border-color: var(--loss-text);
+}
+
+/* Home's News Today holds the whole day (about 200 stories): it scrolls on its own so the rest
+   of Home stays within reach. */
+.feed-scroll {
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.feed-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+/* A story pushed in by the live stream: it slides in, glows, and keeps a "New" chip for a minute. */
+@keyframes feed-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes feed-glow {
+  from {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  to {
+    background: transparent;
+    box-shadow: inset 3px 0 0 transparent;
+  }
+}
+
+.feed-item.feed-new {
+  padding-left: 10px;
+  animation:
+    feed-arrive 450ms ease-out,
+    feed-glow 4s ease-out;
+}
+
+.new-chip {
+  margin-left: 0;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-item.feed-new {
+    animation: feed-glow 4s ease-out;
+  }
+}
+
+/* Live status beside a feed heading. */
+.live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node-neutral);
+}
+
+.live-status.on .live-dot {
+  background: var(--gain);
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-status.on .live-dot {
+    animation: none;
+  }
+}
+
+.home h3 {
+  margin: 20px 0 6px;
+  font-size: 15px;
+}
+
+/* ---- ADR 0016: portfolio-first home, import page, empty states ---- */
+.hero-change {
+  margin: 4px 0 6px;
+  font-size: 18px;
+}
+
+.hero-change.gain b,
+.holdings-table td.gain {
+  color: var(--gain-text);
+}
+
+.hero-change.loss b,
+.holdings-table td.loss {
+  color: var(--loss-text);
+}
+
+.holdings-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0 4px;
+  font-size: 14px;
+}
+
+.holdings-table th,
+.holdings-table td {
+  padding: 9px 8px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.holdings-table thead th {
+  border-top: none;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.holdings-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.holdings-table th[scope="row"] {
+  font-weight: 400;
+}
+
+.row-link {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.row-link:hover b {
+  text-decoration: underline;
+}
+
+.row-link .h-name {
+  white-space: normal;
+}
+
+.row-note {
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.spread-note {
+  margin-top: 10px;
+}
+
+.home .card + .card,
+.settings .card + .card,
+.settings div + div,
+.settings div + .card {
+  margin-top: 16px;
+}
+
+.home-head a {
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 22px;
+}
+
+.empty .lead {
+  max-width: 520px;
+  margin: 8px auto 18px;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--accent-grad);
+  color: var(--on-fill);
+  text-decoration: none;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(43, 108, 255, 0.35);
+}
+
+/* import page */
+.import-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+textarea,
+input[type="text"] {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  resize: vertical;
+}
+
+input[type="file"] {
+  font: inherit;
+  font-size: 13px;
+}
+
+code {
+  font-size: 13px;
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.import-result {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.import-result.ok {
+  border-color: var(--accent-2);
+}
+
+.import-result.warn {
+  border-color: var(--series-4);
+}
+
+.fix-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.fix-item {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.fix-item h3 {
+  margin: 0 0 6px;
+}
+
+.progress {
+  margin-top: 16px;
+}
+
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+
+.step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.step-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--node-muted);
+}
+
+.step.running .step-dot {
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.step.done .step-dot {
+  background: var(--series-3);
+}
+
+.step.skipped .step-dot {
+  background: var(--series-4);
+}
+
+.step.failed .step-dot {
+  background: var(--error);
+}
+
+.step-detail {
+  display: block;
+  font-size: 12px;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step.running .step-dot {
+    animation: none;
+  }
+}
+
+ul.plain {
+  padding-left: 18px;
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+ul.plain li + li {
+  margin-top: 6px;
+}
+
+@media (max-width: 680px) {
+  .holdings-table .col-share,
+  .holdings-table .col-qty {
+    display: none; /* the price column takes their room on a phone */
+  }
+  .holdings-table th,
+  .holdings-table td {
+    padding: 8px 4px;
+  }
+}
+
+/* price paid and gain since bought (Home table, holding cards, opened holding) */
+.paid-line {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.paid-line.gain b,
+.h-paid .gain,
+.level-figure .gain {
+  color: var(--gain-text);
+}
+
+.paid-line.loss b,
+.h-paid .loss,
+.level-figure .loss {
+  color: var(--loss-text);
+}
+
+.h-paid {
+  font-size: 12px;
+  margin: -6px 0 10px;
+}
+
+.level-figure .muted + .muted {
+  max-width: 320px;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.phone-only {
+  display: none;
+}
+
+.holdings-table .row-note.gain {
+  color: var(--gain-text);
+}
+
+.holdings-table .row-note.loss {
+  color: var(--loss-text);
+}
+
+@media (max-width: 760px) {
+  .holdings-table .col-paid,
+  .holdings-table .col-gain {
+    display: none;
+  }
+  .phone-only {
+    display: block;
+    white-space: normal;
+    max-width: 110px;
+    margin-left: auto;
+  }
+  .holdings-table th[scope="row"] {
+    min-width: 110px;
+  }
+  .holdings-table {
+    table-layout: fixed;
+  }
+  .holdings-table thead th:first-child {
+    width: 38%;
+  }
+}
+
+/* ---- DeFi-inspired skin: app bar, brand, status, theme toggle, numerals ---- */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  /* full-bleed: the bar spans the window while its contents stay on the page grid */
+  margin: 0 calc(50% - 50vw);
+  padding: 12px max(16px, calc(50vw - var(--page-max) / 2 + 16px));
+  background: color-mix(in srgb, var(--surface-0) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+
+.brand svg {
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(43, 108, 255, 0.45));
+}
+
+.appbar .pages {
+  margin: 0 auto;
+}
+
+.appbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node-neutral);
+}
+
+.status-chip.online .status-dot {
+  background: var(--series-3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-3) 25%, transparent);
+}
+
+.status-chip.offline .status-dot {
+  background: var(--loss);
+}
+
+button.theme-toggle {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.cta {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--accent-grad);
+  color: var(--on-fill);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(43, 108, 255, 0.35);
+}
+
+button:hover:not(:disabled):not(.link):not(.hcard):not(.row) {
+  border-color: var(--accent);
+}
+
+/* Money and percentages read like balances: monospace, tabular. */
+.num,
+.r-value,
+.r-share,
+.h-figures b,
+.level-figure b,
+.hero-change b,
+.paid-line b,
+.chip-button {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+.holdings-table thead th {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* A second line under a column title, in the same voice as the notes under the numbers. */
+.holdings-table thead th .th-note {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 11px;
+}
+
+.hcard {
+  border-radius: 18px;
+}
+
+button.hcard:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--glow-1), var(--shadow);
+}
+
+.feed-headline {
+  color: var(--text-primary);
+}
+
+.feed-headline:hover {
+  color: var(--accent);
+}
+
+textarea:focus-visible,
+input:focus-visible {
+  border-color: var(--accent);
+}
+
+@media (max-width: 860px) {
+  .appbar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .appbar .pages {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    justify-content: space-between;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .appbar .pages a {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  .holdings-table thead th {
+    white-space: normal;
+    letter-spacing: 0.03em;
+    font-size: 10px;
+  }
+  .appbar-tools {
+    margin-left: auto;
+  }
+  .status-chip span:last-child {
+    display: none;
+  }
+  .status-chip {
+    padding: 6px 8px;
+  }
+  .hero-value {
+    font-size: 38px;
+  }
+}
+
+.row-note {
+  font-family: var(--sans);
+  letter-spacing: 0;
+}
+
+/* Portfolio change lines: arrow, dollars, percent. */
+.delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 18px;
+}
+
+.delta b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.delta.gain .delta-arrow,
+.delta.gain b {
+  color: var(--gain-text);
+}
+
+.delta.loss .delta-arrow,
+.delta.loss b {
+  color: var(--loss-text);
+}
+
+.delta-label {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.filings-company {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.filings-company select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* ---- Home as a dashboard on wide screens (Cameron 2026-12-19) ----
+   Below 1000px the cards stack as before. From 1000px the portfolio spans the top with filings and
+   news side by side; from 1400px the portfolio and filings share the left column and the news runs
+   the full height of the right one, scrolling inside its card. */
+main.wide {
+  --page-max: 1680px;
+}
+
+@media (min-width: 1000px) {
+  .home.dashboard {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "portfolio portfolio"
+      "filings news";
+    align-items: start;
+  }
+  .home.dashboard .card + .card {
+    margin-top: 0;
+  }
+  .home-portfolio {
+    grid-area: portfolio;
+  }
+  .home-filings {
+    grid-area: filings;
+    align-self: stretch; /* level with the news card beside it */
+  }
+  .home-news {
+    grid-area: news;
+  }
+  .home-filings .feed-scroll,
+  .home-news .feed-scroll {
+    max-height: min(60vh, 640px);
+  }
+}
+
+@media (min-width: 1400px) {
+  .home.dashboard {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "portfolio news"
+      "filings news";
+  }
+  /* The news card takes the height of the two cards beside it (at least most of a screen) instead
+     of growing with its list, and the list scrolls inside it. */
+  .home-news {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    contain: size;
+    min-height: min(82vh, 900px);
+  }
+  .home-news .feed-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+  /* Filings fill the rest of the left column, so both columns end level; its list scrolls too. */
+  .home-filings {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    contain: size;
+    min-height: 220px;
+  }
+  .home-filings .feed-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+/* ---- Scroll bars: thin, rounded, no arrow buttons, on a clear track ----
+   Chromium and Safari use the ::-webkit-scrollbar rules. Firefox has only the standard
+   properties; they are set for it alone, because in Chromium they would override the rounded
+   thumb below. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  background-clip: content-box;
+  border: 3px solid transparent; /* inset, so the thumb floats on the track */
+  border-radius: 999px;
+  min-height: 36px;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--scroll-thumb-hover);
 }

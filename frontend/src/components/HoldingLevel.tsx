@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Holding, Segment } from "../api/types";
 import { layoutHolding } from "../lib/bars";
 import { companyRows, foldSegments, isDirectStock, kindTotals, rowsFor } from "../lib/drill";
-import { dateLabel, money, num, percent } from "../lib/format";
+import { dateLabel, money, num, percent, price, signed, signedPercent } from "../lib/format";
+import { hashFor } from "../lib/route";
 import { RankedList } from "./RankedList";
 import { StackedBar, Swatch, type BarPart } from "./StackedBar";
 
@@ -96,12 +97,26 @@ export function HoldingLevel({ holding, hue, total, onOpenEvidence }: Props) {
               ? "A stock you hold directly."
               : holding.report_as_of
                 ? `A fund. Its holdings are from its filing as of ${dateLabel(holding.report_as_of)}; public fund filings are quarterly, about a 60-day lag.`
-                : "A fund with no holdings filing known yet."}
+                : "A fund with no holdings filing known yet."}{" "}
+            <a href={hashFor("filings", { holding: holding.holding })}>
+              {direct ? "Its SEC filings ›" : "SEC filings of the companies inside ›"}
+            </a>
           </p>
         </div>
         <div className="level-figure">
           <b>{money(holding.value)}</b>
           <span className="muted">{percent(holding.share)} of your portfolio</span>
+          {holding.price_paid != null && holding.gain != null && holding.gain_share != null && holding.qty != null && (
+            <span className="muted">
+              {num(holding.qty).toLocaleString("en-US", { maximumFractionDigits: 4 })} shares, paid {price(holding.price_paid)} each
+              {holding.cost_basis != null && <> ({money(holding.cost_basis)} in all)</>}
+              {"; "}
+              <span className={num(holding.gain) > 0 ? "gain" : num(holding.gain) < 0 ? "loss" : ""}>
+                {signed(holding.gain)} ({signedPercent(holding.gain_share, 1)})
+              </span>{" "}
+              since you bought
+            </span>
+          )}
         </div>
       </div>
 
