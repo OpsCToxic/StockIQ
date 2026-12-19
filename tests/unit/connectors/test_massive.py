@@ -94,3 +94,25 @@ def test_fetch_chunks_long_backfills() -> None:
     _, cursor = asyncio.run(connector.fetch({}))
     assert cursor == {"last_date": "2026-10-07"}
     assert not connector.caught_up
+
+
+class RecordingClient:
+    def __init__(self) -> None:
+        self.params: list[dict[str, Any]] = []
+
+    async def get(self, url: str, **kwargs: Any) -> FakeResponse:
+        self.params.append(kwargs.get("params", {}))
+        return FakeResponse({"results": []})
+
+
+def _floors(since: dict[str, Any], backfill: bool) -> set[str]:
+    client = RecordingClient()
+    connector = MassiveActionsConnector(client, date(2024, 11, 1), now=NOW, backfill=backfill)
+    asyncio.run(connector.fetch(since))
+    return {v for p in client.params for k, v in p.items() if k.endswith(".gte")}
+
+
+def test_actions_resume_from_the_cursor_unless_a_backfill_is_asked_for() -> None:
+    since = {"from": "2026-11-06"}
+    assert _floors(since, backfill=False) == {"2026-10-07"}  # cursor minus 30 days
+    assert _floors(since, backfill=True) == {"2024-11-01"}  # the start date asked for

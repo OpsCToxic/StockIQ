@@ -9,12 +9,14 @@ import re
 
 from sqlalchemy import Connection, text
 
-NAME_ALIAS_SOURCE = "normalized_entity_name:v4"
+NAME_ALIAS_SOURCE = "normalized_entity_name:v5"
 
 _SUFFIXES = {
     "inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited",
     "plc", "nv", "sa", "ag", "llc", "lp", "se", "cos", "companies",
 }  # fmt: skip
+
+_TRAILING = {"com", "and"}
 
 # Words that say what kind of business or entity this is, not which one. Two names that share
 # only these are not evidence of the same company ("Hartford Financial Services Group" vs
@@ -44,7 +46,9 @@ def normalize_name(name: str) -> str:
     tokens = s.split()
     while tokens and tokens[0] == "the":
         tokens.pop(0)
-    while len(tokens) > 1 and tokens[-1] in _SUFFIXES:
+    # "AMAZON COM INC" -> "amazon", "JPMORGAN CHASE & CO" -> "jpmorgan chase": a trailing ".com"
+    # and the "and" left behind by "& Co" are not part of the name people use (v5).
+    while len(tokens) > 1 and (tokens[-1] in _SUFFIXES or tokens[-1] in _TRAILING):
         tokens.pop()
     return " ".join(tokens)
 

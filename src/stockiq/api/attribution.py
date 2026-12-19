@@ -1,0 +1,555 @@
+"""Home page endpoints: why the portfolio moved, and the second-order news feed (ADR 0009).
+
+`GET /portfolio/attribution` splits one day into market, size, value, momentum, baseline and the
+part the factors do not explain, with the companies the unexplained part came through. It returns
+an explanation only if one was already written (cached); it never calls the LLM. `POST
+/portfolio/attribution/explain` is the one call that can: it writes the explanation, needs
+`ANTHROPIC_API_KEY`, and caches the answer so it is never paid for twice.
+
+Loading everything takes several seconds (prices for every company inside your funds), so one
+snapshot is built and reused for ten minutes. Read-only apart from the cache write, no login: keep
+the API on localhost or behind Tailscale or an auth proxy.
+"""
+
+import threading
+import time
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import Connection
+
+from stockiq.api.portfolio import get_conn
+from stockiq.api.review import get_write_conn
+from stockiq.connectors.sec_filings.connector import ITEM_LABELS
+from stockiq.core.config import get_settings
+from stockiq.core.db import get_engine
+from stockiq.core.llm import AnthropicExplainer
+from stockiq.graph.exposure import Exposure, MaterialCompany, look_through, material_companies
+from stockiq.modules.attribution.daily import (
+    PARTS,
+    AttributionData,
+    DayAttribution,
+    Unattributable,
+    attribute_day,
+    attribute_range,
+    load_attribution_data,
+)
+from stockiq.modules.attribution.explain import (
+    MIN_EXPOSURE,
+    Evidence,
+    Explanation,
+    explain_day,
+    split_sentences,
+)
+from stockiq.modules.attribution.loadings import WINDOW
+from stockiq.modules.attribution.lookthrough import (
+    LookThroughData,
+    LookThroughDay,
+    attribute_day_lookthrough,
+    load_lookthrough_data,
+)
+from stockiq.modules.news.scoring import score_stories
+from stockiq.modules.news.sentiment import tones
+
+router = APIRouter()
+
+PART_LABELS = {
+    "market": "Market",
+    "size": "Size",
+    "value": "Value",
+    "momentum": "Momentum",
+    "baseline": "Baseline",
+    "specific": "Unexplained by the factors",
+}
+SNAPSHOT_TTL = 600.0  # seconds
+LOOKBACK_DAYS = 365
+FEED_DEFAULT_DAYS = 3
+# In the feed, a company counts if it is at least this share of the portfolio, with or without a
+# holding filter: low enough to show VOO's larger companies (each well under 1% of the whole
+# portfolio), and the same bar both ways, so one holding's stories are always among all of them.
+HOLDING_MIN_SHARE = 0.001
+# A weekday brings about 200 stories for a typical portfolio, so a whole day fits in one request.
+FEED_MAX_LIMIT = 500
+
+
+# ---- the snapshot: everything attribution needs, built once and reused -------------------------
+
+
+@dataclass
+class Snapshot:
+    built_at: float
+    report_as_of: datetime
+    base: AttributionData
+    exposure: Exposure
+    companies: dict[int, MaterialCompany]
+    lookthrough: LookThroughData
+    days: list[DayAttribution]
+    _rolled: dict[date, LookThroughDay | None] = field(default_factory=dict)
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def rolled(self, day: date) -> LookThroughDay | None:
+        with self._lock:
+            if day not in self._rolled:
+                result = attribute_day_lookthrough(self.lookthrough, day)
+                self._rolled[day] = result if isinstance(result, LookThroughDay) else None
+            return self._rolled[day]
+
+
+def build_snapshot(conn: Connection, now: datetime) -> Snapshot | None:
+    base = load_attribution_data(conn, now)
+    if base is None:
+        return None
+    x = look_through(conn, now)
+    newest = base.factors.index[-1]
+    days = attribute_range(base, newest - timedelta(days=LOOKBACK_DAYS), newest)
+    return Snapshot(
+        built_at=time.monotonic(),
+        report_as_of=now,
+        base=base,
+        exposure=x,
+        companies=material_companies(x, MIN_EXPOSURE),
+        lookthrough=load_lookthrough_data(conn, base, x),
+        days=days,
+    )
+
+
+_cache: Snapshot | None = None
+_cache_lock = threading.Lock()
+
+
+def invalidate_snapshot() -> None:
+    """Drop the cached snapshot (after an import changes the holdings)."""
+    global _cache
+    with _cache_lock:
+        _cache = None
+
+
+def get_snapshot() -> Snapshot:
+    """The shared snapshot, rebuilt when it is older than ten minutes. Tests replace this."""
+    global _cache
+    with _cache_lock:
+        if _cache is None or time.monotonic() - _cache.built_at > SNAPSHOT_TTL:
+            with get_engine().connect() as conn:
+                snapshot = build_snapshot(conn, datetime.now(UTC))
+            if snapshot is None:
+                raise HTTPException(404, "no holdings snapshot or factor returns yet")
+            _cache = snapshot
+        return _cache
+
+
+# ---- response models ---------------------------------------------------------------------------
+
+
+class PartOut(BaseModel):
+    key: str
+    label: str
+    dollars: Decimal
+    share_of_portfolio: Decimal  # dollars over the start value
+
+
+class HoldingPartOut(BaseModel):
+    name: str
+    ticker: str
+    start_value: Decimal
+    day_return: Decimal
+    specific_dollars: Decimal
+    betas_from_days: int
+    r_squared: Decimal
+
+
+class CompanyPartOut(BaseModel):
+    name: str
+    ticker: str
+    exposure: Decimal
+    day_return: Decimal
+    total_dollars: Decimal
+    specific_dollars: Decimal
+    has_loadings: bool
+
+
+class DocumentOut(BaseModel):
+    n: int  # the number the explanation cites
+    kind: str  # "filing" | "news"
+    company: str
+    known_at: datetime
+    url: str
+    form: str = ""
+    items: list[str] = []
+    item_labels: list[str] = []
+    headline: str = ""
+    summary: str = ""
+    publisher: str = ""
+    event_type: str = ""
+
+
+class SentenceOut(BaseModel):
+    text: str
+    citations: list[int]
+
+
+class ExplanationOut(BaseModel):
+    status: (
+        str  # ok | no_relevant | no_evidence | not_generated | no_llm | rejected | refused | ...
+    )
+    message: str  # what to tell the reader when there are no sentences
+    sentences: list[SentenceOut] = []
+    documents: list[DocumentOut] = []
+    model: str = ""
+    prompt_version: str = ""
+    cache_key: str = ""
+    cached: bool = False
+
+
+class AttributionResponse(BaseModel):
+    day: date
+    report_as_of: datetime
+    newest_explainable_day: date
+    pro_forma: bool
+    holdings_snapshot_as_of: datetime
+    window_days: int
+    start_value: Decimal
+    change: Decimal
+    change_share: Decimal
+    parts: list[PartOut]
+    holdings: list[HoldingPartOut]
+    companies: list[CompanyPartOut]
+    fund_difference: Decimal | None
+    skipped: list[str]
+    explanation: ExplanationOut
+
+
+class DayOut(BaseModel):
+    day: date
+    change: Decimal
+    specific: Decimal
+
+
+class DaysResponse(BaseModel):
+    newest_explainable_day: date
+    days: list[DayOut]
+
+
+class ToneOut(BaseModel):
+    """The tone of an article toward one company (ADR 0020): a model's reading of the wording, not
+    checked by hand and not a forecast."""
+
+    label: str  # positive | negative | neutral
+    score: Decimal  # -1 to +1: P(positive) - P(negative)
+    model: str  # the labeller and its version
+    vendor_label: str | None  # Massive's own label, when it sent one
+    vendor_reasoning: str | None
+    vendor_hindsight: bool | None  # Massive's label may have been written after the price moved
+
+
+class FeedItemOut(BaseModel):
+    id: int
+    headline: str
+    summary: str | None
+    publisher: str | None
+    url: str
+    known_at: datetime
+    company: str
+    company_share: Decimal
+    via: list[str]
+    event_type: str | None
+    why: str
+    impact: float
+    exposure_dollars: float
+    severity: float
+    novelty: float
+    credibility: float
+    tone: ToneOut | None = None  # None until the article is labelled
+
+
+class FeedResponse(BaseModel):
+    as_of: datetime
+    since: datetime
+    holding: str | None  # the holding the feed is filtered to, if any
+    holdings: list[str]  # the holdings it can be filtered to
+    sort: str  # "impact" or "newest"
+    items: list[FeedItemOut]
+
+
+def _d(x: float) -> Decimal:
+    return Decimal(str(round(x, 6)))
+
+
+def _document(n: int, e: Evidence) -> DocumentOut:
+    return DocumentOut(
+        n=n,
+        kind=e.kind,
+        company=e.company,
+        known_at=e.known_at,
+        url=e.url,
+        form=e.form,
+        items=e.items,
+        item_labels=[f"{i} {ITEM_LABELS.get(i, 'other')}" for i in e.items],
+        headline=e.headline,
+        summary=e.summary,
+        publisher=e.publisher,
+        event_type=e.event_type,
+    )
+
+
+def explanation_out(result: Explanation) -> ExplanationOut:
+    sentences = (
+        [SentenceOut(text=s.text, citations=s.citations) for s in split_sentences(result.text)]
+        if result.status in ("ok", "no_relevant")
+        else []
+    )
+    messages = {
+        "no_evidence": result.text,
+        "not_generated": "No explanation has been written for this day yet.",
+        "no_llm": "No explanation: ANTHROPIC_API_KEY is not set. The documents below were found.",
+        "rejected": "The model's answer failed the checks, so it is not shown: " + result.reason,
+        "refused": "The model declined to answer.",
+        "truncated": "The model's answer was cut off, so it is not shown.",
+    }
+    return ExplanationOut(
+        status=result.status,
+        message=messages.get(result.status, ""),
+        sentences=sentences,
+        documents=[_document(n, e) for n, e in enumerate(result.evidence, start=1)],
+        model=result.model,
+        prompt_version=result.prompt_version,
+        cache_key=result.cache_key,
+        cached=result.cached,
+    )
+
+
+def _find_day(snapshot: Snapshot, day: date | None) -> DayAttribution:
+    newest = snapshot.base.factors.index[-1]
+    if day is None:
+        if not snapshot.days:
+            raise HTTPException(404, "no day can be explained yet")
+        return snapshot.days[-1]
+    for d in snapshot.days:
+        if d.day == day:
+            return d
+    result = attribute_day(snapshot.base, day)
+    if isinstance(result, Unattributable):
+        raise HTTPException(
+            404, f"{day} cannot be explained: {result.reason}. Newest explainable day: {newest}."
+        )
+    return result
+
+
+def companies_through(snapshot: Snapshot, holding: str | None) -> dict[int, MaterialCompany]:
+    """The companies the portfolio reaches, or one holding reaches, at `HOLDING_MIN_SHARE` or more.
+
+    With a holding, each company is sized by the exposure through that holding only: filtered to
+    VOO, Tesla ranks by the Tesla inside VOO, not by the TSLL swaps as well. Without one, every
+    path counts, so a company reached through two holdings adds both up.
+    """
+    total = float(snapshot.exposure.total_value) or 1.0
+    values: dict[int, float] = {}
+    via: dict[int, set[str]] = {}
+    for p in snapshot.exposure.paths:
+        if holding is None or p.holding == holding:
+            values[p.company_id] = values.get(p.company_id, 0.0) + float(p.value)
+            via.setdefault(p.company_id, set()).add(p.holding)
+    names = snapshot.exposure.names
+    return {
+        cid: MaterialCompany(names.get(cid, str(cid)), value / total, tuple(sorted(via[cid])))
+        for cid, value in values.items()
+        if value / total >= HOLDING_MIN_SHARE
+    }
+
+
+def _model() -> str:
+    return get_settings().explanation_model_id
+
+
+# ---- endpoints ---------------------------------------------------------------------------------
+
+
+@router.get("/portfolio/attribution/days", response_model=DaysResponse)
+def attribution_days(
+    snapshot: Annotated[Snapshot, Depends(get_snapshot)],
+    limit: Annotated[int, Query(ge=1, le=60)] = 10,
+) -> DaysResponse:
+    """The days the factors explain least: where an explanation is worth reading."""
+    ranked = sorted(snapshot.days, key=lambda d: abs(d.dollars["specific"]), reverse=True)[:limit]
+    return DaysResponse(
+        newest_explainable_day=snapshot.days[-1].day if snapshot.days else date.min,
+        days=[
+            DayOut(day=d.day, change=_d(d.change), specific=_d(d.dollars["specific"]))
+            for d in ranked
+        ],
+    )
+
+
+@router.get("/portfolio/attribution", response_model=AttributionResponse)
+def portfolio_attribution(
+    snapshot: Annotated[Snapshot, Depends(get_snapshot)],
+    conn: Annotated[Connection, Depends(get_conn)],
+    day: Annotated[date | None, Query(alias="date")] = None,
+) -> AttributionResponse:
+    chosen = _find_day(snapshot, day)
+    rolled = snapshot.rolled(chosen.day)
+    result = explain_day(
+        conn,
+        snapshot.base,
+        chosen,
+        snapshot.companies,
+        None,
+        rolled,
+        model=_model(),
+        generate=False,
+    )
+    start = chosen.start_value or 1.0
+    return AttributionResponse(
+        day=chosen.day,
+        report_as_of=snapshot.report_as_of,
+        newest_explainable_day=snapshot.days[-1].day,
+        pro_forma=chosen.pro_forma,
+        holdings_snapshot_as_of=snapshot.base.snapshot_as_of,
+        window_days=WINDOW,
+        start_value=_d(chosen.start_value),
+        change=_d(chosen.change),
+        change_share=_d(chosen.change / start),
+        parts=[
+            PartOut(
+                key=k,
+                label=PART_LABELS[k],
+                dollars=_d(chosen.dollars[k]),
+                share_of_portfolio=_d(chosen.dollars[k] / start),
+            )
+            for k in PARTS
+        ],
+        holdings=[
+            HoldingPartOut(
+                name=h.name,
+                ticker=h.ticker,
+                start_value=_d(h.start_value),
+                day_return=_d(h.day_return),
+                specific_dollars=_d(h.dollars["specific"]),
+                betas_from_days=h.n,
+                r_squared=_d(h.r_squared),
+            )
+            for h in chosen.holdings
+        ],
+        companies=[
+            CompanyPartOut(
+                name=c.name,
+                ticker=c.ticker,
+                exposure=_d(c.exposure),
+                day_return=_d(c.day_return),
+                total_dollars=_d(sum(c.dollars.values())),
+                specific_dollars=_d(c.dollars["specific"]),
+                has_loadings=c.has_loadings,
+            )
+            for c in (rolled.top_by_specific(8) if rolled else [])
+        ],
+        fund_difference=_d(rolled.fund_difference) if rolled else None,
+        skipped=[f"{name}: {why}" for name, why in chosen.skipped],
+        explanation=explanation_out(result),
+    )
+
+
+@router.post("/portfolio/attribution/explain", response_model=ExplanationOut)
+def write_explanation(
+    snapshot: Annotated[Snapshot, Depends(get_snapshot)],
+    conn: Annotated[Connection, Depends(get_write_conn)],
+    day: Annotated[date, Query(alias="date")],
+) -> ExplanationOut:
+    """Write (or return the cached) explanation for one day.
+
+    The only endpoint that can call the LLM.
+    """
+    settings = get_settings()
+    key = settings.anthropic_api_key.get_secret_value()
+    if not key.strip():
+        raise HTTPException(503, "ANTHROPIC_API_KEY is not set, so no explanation can be written")
+    chosen = _find_day(snapshot, day)
+    result = explain_day(
+        conn,
+        snapshot.base,
+        chosen,
+        snapshot.companies,
+        AnthropicExplainer(key, settings.explanation_model_id),
+        snapshot.rolled(chosen.day),
+    )
+    return explanation_out(result)
+
+
+@router.get("/feed", response_model=FeedResponse)
+def feed(
+    snapshot: Annotated[Snapshot, Depends(get_snapshot)],
+    conn: Annotated[Connection, Depends(get_conn)],
+    since: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=FEED_MAX_LIMIT)] = 20,
+    holding: str | None = None,
+    sort: Literal["impact", "newest"] = "impact",
+) -> FeedResponse:
+    """News ranked by how much it could matter to your money, including what you hold through
+    funds and swaps. The score is a relative ranking, not dollars at risk.
+
+    Companies count from 0.1% of the portfolio. With `holding` (a ticker such as VOO), only the
+    companies that holding reaches, ranked by the exposure through it. `sort=newest` orders by
+    publication time instead of impact; the `limit` applies after sorting, so it keeps the
+    newest stories, not the top-ranked ones.
+    """
+    now = datetime.now(UTC)
+    start = since or now - timedelta(days=FEED_DEFAULT_DAYS)
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=UTC)
+    holdings = sorted({h.ticker for h in snapshot.base.holdings})
+    if holding is not None and holding not in holdings:
+        raise HTTPException(404, f"no holding {holding}; holdings are {', '.join(holdings)}")
+    companies = companies_through(snapshot, holding)
+    stories = score_stories(conn, companies, float(snapshot.exposure.total_value), start, now, now)
+    # An article about two of your companies is shown once, under the one where it matters most
+    # (the scores come sorted by impact, so the first one seen is that one).
+    seen: set[int] = set()
+    once = []
+    for s in stories:
+        if s.article_id not in seen:
+            seen.add(s.article_id)
+            once.append(s)
+    stories = once
+    if sort == "newest":
+        stories = sorted(stories, key=lambda s: (s.published_at, s.article_id), reverse=True)
+    shown = stories[:limit]
+    tone_of = tones(conn, [(s.article_id, s.entity_id) for s in shown])
+    items = []
+    for s in shown:
+        share = companies[s.entity_id].share
+        tone = tone_of.get((s.article_id, s.entity_id))
+        items.append(
+            FeedItemOut(
+                id=s.article_id,
+                headline=s.headline,
+                summary=s.summary,
+                publisher=s.publisher,
+                url=s.url,
+                known_at=s.published_at,
+                company=s.company,
+                company_share=_d(share),
+                via=list(s.via),
+                event_type=s.event_type,
+                why=f"{s.company} is {share:.1%} of your portfolio, through {', '.join(s.via)}.",
+                impact=s.impact,
+                exposure_dollars=s.exposure_dollars,
+                severity=s.severity,
+                novelty=s.novelty,
+                credibility=s.credibility,
+                tone=None
+                if tone is None
+                else ToneOut(
+                    label=tone.label,
+                    score=_d(tone.score),
+                    model=tone.version,
+                    vendor_label=tone.vendor_label,
+                    vendor_reasoning=tone.vendor_reasoning,
+                    vendor_hindsight=tone.vendor_hindsight,
+                ),
+            )
+        )
+    return FeedResponse(
+        as_of=now, since=start, holding=holding, holdings=holdings, sort=sort, items=items
+    )

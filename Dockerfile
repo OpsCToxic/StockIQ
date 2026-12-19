@@ -10,15 +10,22 @@ RUN pip install --no-cache-dir uv
 
 WORKDIR /app
 
+# Optional extras, e.g. `--extra nlp` for the news worker's sentiment labels (ADR 0020); the API
+# image leaves it empty, so it stays small.
+ARG UV_EXTRAS=""
+
 # Dependencies first, so code changes don't reinstall them.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project $UV_EXTRAS
 
 COPY src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev $UV_EXTRAS
 
 # No secrets are baked in: settings come from the environment at run time (see docker-compose.yml).
-RUN useradd --system --no-create-home stockiq
+# HF_HOME is where downloaded models are cached; compose mounts a volume there.
+RUN useradd --system --no-create-home stockiq \
+    && mkdir -p /cache/hf && chown stockiq /cache/hf
+ENV HF_HOME=/cache/hf
 USER stockiq
 
 EXPOSE 8000

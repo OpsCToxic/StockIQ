@@ -16,6 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from stockiq.api.positions import Position
 from stockiq.graph.exposure import BreakdownItem, BreakdownPart, Exposure, ExposurePath
 
 PROVISIONAL_BELOW = Decimal("0.9")
@@ -42,6 +43,11 @@ class HoldingOut(BaseModel):
     share: Decimal  # of the portfolio
     report_as_of: date | None  # the fund filing these segments come from; None for a stock
     segments: list[SegmentOut]  # in the order they are drawn; their values add up to `value`
+    qty: Decimal | None = None
+    cost_basis: Decimal | None = None  # total paid, as the broker reported
+    price_paid: Decimal | None = None  # per share
+    gain: Decimal | None = None  # value minus what was paid
+    gain_share: Decimal | None = None  # gain over what was paid
 
 
 class ExposureBarOut(BaseModel):
@@ -189,7 +195,10 @@ def _remainder_segments(parts: list[BreakdownPart], holding_value: Decimal) -> l
     return out + sorted(negatives, key=lambda s: s.value)
 
 
-def build_holdings(x: Exposure, top: int = 6) -> list[HoldingOut]:
+def build_holdings(
+    x: Exposure, top: int = 6, positions: list[Position] | None = None
+) -> list[HoldingOut]:
+    paid = {p.security_id: p for p in positions or []}
     stock: dict[int, list[ExposurePath]] = defaultdict(list)
     for p in x.paths:
         if p.kind in ("direct", "fund"):
@@ -211,6 +220,7 @@ def build_holdings(x: Exposure, top: int = 6) -> list[HoldingOut]:
         )
         segments = _stock_segments(paths, x.names, value, 1 if is_stock else top)
         segments += _remainder_segments(fund_parts, value)
+        pos = paid.get(holding_id)
         rows.append(
             HoldingOut(
                 holding_id=holding_id,
@@ -220,6 +230,11 @@ def build_holdings(x: Exposure, top: int = 6) -> list[HoldingOut]:
                 share=value / x.total_value if x.total_value else ZERO,
                 report_as_of=None if is_stock else x.fund_report_dates.get(name),
                 segments=segments,
+                qty=pos.qty if pos else None,
+                cost_basis=pos.cost_basis if pos else None,
+                price_paid=pos.price_paid if pos else None,
+                gain=pos.gain if pos else None,
+                gain_share=pos.gain_share if pos else None,
             )
         )
     return sorted(rows, key=lambda r: r.value, reverse=True)

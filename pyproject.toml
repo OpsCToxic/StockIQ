@@ -22,6 +22,7 @@ dependencies = [
   "anthropic>=0.40",
   "structlog>=24.1",
   "defusedxml>=0.7.1",
+  "websockets>=13.0",
 ]
 
 [project.optional-dependencies]
@@ -64,5 +65,5 @@ mypy_path = "src"
 packages = ["stockiq"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "botocore.*", "defusedxml", "defusedxml.*"]
+module = ["boto3", "botocore.*", "defusedxml", "defusedxml.*", "statsmodels", "statsmodels.*", "pandas", "torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*"]
 ignore_missing_imports = true

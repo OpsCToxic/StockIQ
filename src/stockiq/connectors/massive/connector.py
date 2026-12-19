@@ -143,7 +143,8 @@ class MassivePricesConnector(BaseConnector[MassiveRecord]):
         bars = [r for r in records if isinstance(r, PriceBar)]
         if not bars:
             return
-        # Only tickers with an entity are stored. known_at is the close: the bar is public then.
+        # Only bars inside a ticker's window are stored (the company that held the ticker that day).
+        # known_at is the close: the bar is public then.
         conn.execute(
             text(
                 """
@@ -157,7 +158,8 @@ class MassivePricesConnector(BaseConnector[MassiveRecord]):
                     CAST(:v AS numeric[]), CAST(:vwap AS numeric[])
                 ) AS p(ticker, ts, o, h, l, c, v, vwap)
                 JOIN entity_alias a
-                  ON a.kind = 'ticker' AND a.alias = p.ticker AND a.valid_to IS NULL
+                  ON a.kind = 'ticker' AND a.alias = p.ticker
+                 AND p.ts >= a.valid_from AND (a.valid_to IS NULL OR p.ts < a.valid_to)
                 ON CONFLICT (security_id, ticker, ts) DO NOTHING
                 """
             ),
@@ -179,16 +181,25 @@ class MassiveActionsConnector(BaseConnector[MassiveRecord]):
     schedule = "batch"
 
     def __init__(
-        self, client: Any, start: date, now: datetime | None = None, page_limit: int = 5000
+        self,
+        client: Any,
+        start: date,
+        now: datetime | None = None,
+        page_limit: int = 5000,
+        backfill: bool = False,
     ) -> None:
         self._client = client
         self._start = start
         self._now = now
         self._limit = page_limit
+        self._backfill = backfill  # go back to `start` even if the cursor is later
 
     @classmethod
-    def from_settings(cls, settings: Settings, start: date) -> "MassiveActionsConnector":
-        return cls(massive_client(settings.massive_api_key.get_secret_value()), start)
+    def from_settings(
+        cls, settings: Settings, start: date, backfill: bool = False
+    ) -> "MassiveActionsConnector":
+        client = massive_client(settings.massive_api_key.get_secret_value())
+        return cls(client, start, backfill=backfill)
 
     async def _pages(self, url: str, params: dict[str, Any]) -> list[bytes]:
         pages: list[bytes] = []
@@ -207,7 +218,7 @@ class MassiveActionsConnector(BaseConnector[MassiveRecord]):
         floor = (
             date.fromisoformat(since["from"]) - ACTIONS_OVERLAP if "from" in since else self._start
         )
-        floor = max(floor, self._start)
+        floor = self._start if self._backfill else max(floor, self._start)
         payloads = []
         for kind, url, date_param, sort in (
             (KIND_DIVIDENDS, DIVIDENDS_URL, "ex_dividend_date.gte", "ex_dividend_date.asc"),
@@ -313,7 +324,12 @@ class MassiveActionsConnector(BaseConnector[MassiveRecord]):
                 SELECT a.entity_id, :ticker, :kind, :ex, :sf, :st, :cash, :cur, :decl, :pay,
                        'massive', :sid, :known, :doc
                 FROM entity_alias a
-                WHERE a.kind = 'ticker' AND a.alias = :ticker AND a.valid_to IS NULL
+                WHERE a.kind = 'ticker' AND a.alias = :ticker
+                  AND (CAST(:ex AS date)::timestamp AT TIME ZONE 'America/New_York')
+                      >= a.valid_from
+                  AND (a.valid_to IS NULL
+                       OR (CAST(:ex AS date)::timestamp AT TIME ZONE 'America/New_York')
+                          < a.valid_to)
                 LIMIT 1
                 ON CONFLICT (source, source_id) DO NOTHING
                 """

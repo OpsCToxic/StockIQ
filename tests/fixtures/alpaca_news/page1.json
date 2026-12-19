@@ -1,0 +1,92 @@
+{
+ "news": [
+  {
+   "author": "Parshwa Turakhiya",
+   "content": "",
+   "created_at": "2026-11-05T14:00:09Z",
+   "headline": "Trump Media Reportedly Moved $342M in Bitcoin to Crypto Exchange",
+   "id": 62918639,
+   "images": [
+    {
+     "size": "large",
+     "url": "https://cdn.benzinga.com/files/images/story/2026/11/05/Marietta--Ga--September-25--2020presiden.jpg?width=2048&height=1536"
+    },
+    {
+     "size": "small",
+     "url": "https://cdn.benzinga.com/files/images/story/2026/11/05/Marietta--Ga--September-25--2020presiden.jpg?width=1024&height=768"
+    },
+    {
+     "size": "thumb",
+     "url": "https://cdn.benzinga.com/files/images/story/2026/11/05/Marietta--Ga--September-25--2020presiden.jpg?width=250&height=187"
+    }
+   ],
+   "source": "benzinga",
+   "summary": "Trump Media moves $342 million in Bitcoin to Crypto.com as Democrats’ sweep raises subpoena risk for Trump crypto ventures.",
+   "symbols": [
+    "BTCUSD",
+    "DJT"
+   ],
+   "updated_at": "2026-11-05T14:00:09Z",
+   "url": "https://www.benzinga.com/crypto/cryptocurrency/26/11/62918639/trump-media-reportedly-moved-342m-in-bitcoin-to-crypto-exchange"
+  },
+  {
+   "author": "Benzinga Newsdesk",
+   "content": "",
+   "created_at": "2026-11-05T14:00:19Z",
+   "headline": "Susquehanna Downgrades Melco Resorts and Enter to Neutral, Lowers Price Target to $4",
+   "id": 62918693,
+   "images": [],
+   "source": "benzinga",
+   "summary": "",
+   "symbols": [
+    "MLCO"
+   ],
+   "updated_at": "2026-11-05T14:00:19Z",
+   "url": "https://www.benzinga.com/news/26/11/62918693/susquehanna-downgrades-melco-resorts-and-enter-neutral-lowers-price-target-4"
+  },
+  {
+   "author": "Benzinga Newsdesk",
+   "content": "",
+   "created_at": "2026-11-05T14:00:27Z",
+   "headline": "Zoetis Executive Says Q3 Canine Vet Visits Declined ~5%, With Itch-Related Visits Down ~3%; Volume Declines From Generic Convenia And Cerenia Competition Moderated To Lowest Level Since Those Generics Entered Market In Q1",
+   "id": 62918736,
+   "images": [],
+   "source": "benzinga",
+   "summary": "",
+   "symbols": [
+    "ZTS"
+   ],
+   "updated_at": "2026-11-05T14:00:27Z",
+   "url": "https://www.benzinga.com/news/26/11/62918736/zoetis-executive-says-q3-canine-vet-visits-declined-5-itch-related-visits-down-3-volume-declines-gen"
+  },
+  {
+   "author": "Earnings Transcripts",
+   "content": "",
+   "created_at": "2026-11-05T14:00:50Z",
+   "headline": "Genco Shipping & Trading Q3 2026 Earnings Call Transcript",
+   "id": 62918818,
+   "images": [
+    {
+     "size": "large",
+     "url": "https://cdn.benzinga.com/files/images/story/2026/11/05/Stock-market-chart-with-green-candlestic.jpg?width=2048&height=1536"
+    },
+    {
+     "size": "small",
+     "url": "https://cdn.benzinga.com/files/images/story/2026/11/05/Stock-market-chart-with-green-candlestic.jpg?width=1024&height=768"
+    },
+    {
+     "size": "thumb",
+     "url": "https://cdn.benzinga.com/files/images/story/2026/11/05/Stock-market-chart-with-green-candlestic.jpg?width=250&height=187"
+    }
+   ],
+   "source": "benzinga",
+   "summary": "Genco Shipping &amp; Trading (NYSE:GNK) reported third-quarter financial results on Thursday. The transcript from the company’s third-quarter earnings call has been provided below.This transcript is brought to you by",
+   "symbols": [
+    "GNK"
+   ],
+   "updated_at": "2026-11-05T14:00:50Z",
+   "url": "https://www.benzinga.com/news/26/11/62918818/genco-shipping-trading-q3-2026-earnings-call-transcript"
+  }
+ ],
+ "next_page_token": "MTc5Mzg4NzI1MDAwMDAwMDAwMHw2MjkxODgxOA=="
+}

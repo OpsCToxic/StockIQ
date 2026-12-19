@@ -21,6 +21,7 @@ from stockiq.api.composition import (
     build_exposure_bars,
     build_holdings,
 )
+from stockiq.api.positions import Position, snapshot_positions
 from stockiq.core.db import get_engine
 from stockiq.graph.exposure import Exposure, look_through
 from stockiq.modules.exposure.concentration import Concentration, concentration
@@ -140,7 +141,9 @@ def _lines(values: dict[str, Decimal], total: Decimal, limit: int | None = None)
     return [Line(name=n, value=v, share=v / total if total else Decimal(0)) for n, v in ranked]
 
 
-def build_response(x: Exposure, c: Concentration, top: int) -> ExposureResponse:
+def build_response(
+    x: Exposure, c: Concentration, top: int, positions: list[Position] | None = None
+) -> ExposureResponse:
     total = x.total_value
     named_funded = {x.names[i]: v for i, v in x.by_company.items()}
     named_econ = {x.names[i]: v for i, v in x.economic_by_company.items()}
@@ -228,7 +231,7 @@ def build_response(x: Exposure, c: Concentration, top: int) -> ExposureResponse:
             for n in x.not_looked_through
         ],
         fund_report_dates=x.fund_report_dates,
-        holdings=build_holdings(x, top),
+        holdings=build_holdings(x, top, positions),
         exposure=build_exposure_bars(x),
         flags=[
             FlagOut(
@@ -273,7 +276,7 @@ def portfolio_exposure(
     x = look_through(conn, when)
     if not x.snapshot_as_of:
         raise HTTPException(404, f"no holdings snapshot known as of {when:%Y-%m-%d %H:%M}")
-    return build_response(x, concentration(x), top)
+    return build_response(x, concentration(x), top, snapshot_positions(conn, when))
 
 
 @router.get("/edges/{edge_id}/evidence", response_model=EvidenceResponse)

@@ -21,7 +21,9 @@ Imports the positions CSV from E*TRADE (Portfolio > Download). Manual, no API ac
 - **Corrections:** re-importing a corrected file for the same snapshot overwrites values but keeps
   the first `known_at`; see the roadmap parking lot.
 - **Limits:** no lots (the export has none), and no account number, so the account is named
-  `All brokerage accounts` unless you pass a name. If the E*TRADE API connector later reports the
-  same account, settle the double-counting rule in ADR 0002 first.
+  `All brokerage accounts` unless you pass a name.
+- **Replaced by the API sync:** once `python -m stockiq.connectors.etrade` has imported, this
+  account is retired and a new CSV import is refused, so the same money is never counted twice
+  (ADR 0017). Its history stays.
 - **Fixture:** `tests/fixtures/etrade_csv/PortfolioDownload.csv` has the real layout with made-up
   symbols and numbers.

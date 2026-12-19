@@ -174,3 +174,18 @@ def test_the_other_net_note_only_mentions_futures_when_there_are_futures() -> No
     (row,) = build_holdings(with_futures)
     note = next(s for s in row.segments if s.kind == "other").note or ""
     assert "futures and other derivatives" in note
+
+
+def test_holdings_carry_price_paid_when_positions_are_given() -> None:
+    from stockiq.api.positions import Position
+
+    pos = Position(1, "TSLL", "Direxion Fund", "fund", D("400"), D("9768"), D("8000"))
+    (row,) = build_holdings(tsll(), positions=[pos])
+    assert row.qty == 400 and row.cost_basis == 8000
+    assert row.price_paid == D("20.0000")
+    assert row.gain == 1768 and row.gain_share == D("0.221000")
+    (bare,) = build_holdings(tsll())
+    assert bare.price_paid is None and bare.gain is None
+    no_cost = Position(1, "TSLL", "Direxion Fund", "fund", D("400"), D("9768"), None)
+    (row2,) = build_holdings(tsll(), positions=[no_cost])
+    assert row2.qty == 400 and row2.price_paid is None

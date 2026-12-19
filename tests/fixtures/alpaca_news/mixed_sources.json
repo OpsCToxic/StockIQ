@@ -1,0 +1,65 @@
+{
+ "news": [
+  {
+   "author": "",
+   "content": "",
+   "created_at": "2026-11-05T14:01:27Z",
+   "headline": "HSBC Grants Conditional Share Awards to Employees",
+   "id": 113915919,
+   "images": [],
+   "source": "fiscal.ai",
+   "summary": "HSBC Holdings plc announced the grant of conditional awards to subscribe for 336,726 ordinary shares to employees and former employees under its 2011 Share Plan.",
+   "symbols": [
+    "HSBC"
+   ],
+   "updated_at": "2026-11-05T14:01:27Z",
+   "url": "https://www.investegate.co.uk/announcement/rns/hsbc-holdings--hsba/overseas-regulatory-announcement-grant-of-awards/9860394"
+  },
+  {
+   "author": "",
+   "content": "",
+   "created_at": "2026-11-05T14:01:31Z",
+   "headline": "Morgan Stanley Discloses Change in Voting Rights in Intertek Group plc",
+   "id": 113915920,
+   "images": [],
+   "source": "fiscal.ai",
+   "summary": "Morgan Stanley reported a change in its voting rights in Intertek Group plc, with its total holding decreasing to 5.074835%.",
+   "symbols": [
+    "ITRK"
+   ],
+   "updated_at": "2026-11-05T14:01:31Z",
+   "url": "https://www.investegate.co.uk/announcement/rns/intertek-group--itrk/holding-s-in-company/9860307"
+  },
+  {
+   "author": "Benzinga Newsdesk",
+   "content": "",
+   "created_at": "2026-11-05T14:00:19Z",
+   "headline": "Susquehanna Downgrades Melco Resorts and Enter to Neutral, Lowers Price Target to $4",
+   "id": 62918693,
+   "images": [],
+   "source": "benzinga",
+   "summary": "",
+   "symbols": [
+    "MLCO"
+   ],
+   "updated_at": "2026-11-05T14:00:19Z",
+   "url": "https://www.benzinga.com/news/26/11/62918693/susquehanna-downgrades-melco-resorts-and-enter-neutral-lowers-price-target-4"
+  },
+  {
+   "author": "Benzinga Newsdesk",
+   "content": "",
+   "created_at": "2026-11-05T14:00:27Z",
+   "headline": "Zoetis Executive Says Q3 Canine Vet Visits Declined ~5%, With Itch-Related Visits Down ~3%; Volume Declines From Generic Convenia And Cerenia Competition Moderated To Lowest Level Since Those Generics Entered Market In Q1",
+   "id": 62918736,
+   "images": [],
+   "source": "benzinga",
+   "summary": "",
+   "symbols": [
+    "ZTS"
+   ],
+   "updated_at": "2026-11-05T14:00:27Z",
+   "url": "https://www.benzinga.com/news/26/11/62918736/zoetis-executive-says-q3-canine-vet-visits-declined-5-itch-related-visits-down-3-volume-declines-gen"
+  }
+ ],
+ "next_page_token": null
+}

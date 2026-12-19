@@ -9,7 +9,7 @@ Point-in-time: everything is read as of `as_of`. A holdings snapshot or fund rep
 its `known_at <= as_of`. For each fund exactly one report version is used for both company and
 country: the latest report date known by then and, within it, the latest version (an amendment
 arrives later than the original). Edge `valid_to` is never used; it is set when a later report
-arrives and would leak the future.
+arrives and would leak the future. Which accounts count is decided in `graph/snapshots.py`.
 """
 
 from dataclasses import dataclass, field
@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy import Connection, text
 
 from stockiq.graph.sic import division_for_sector_name
+from stockiq.graph.snapshots import live_snapshots
 
 ZERO = Decimal(0)
 ONE = Decimal(1)
@@ -128,6 +129,8 @@ class Exposure:
     breakdown: list[BreakdownPart] = field(default_factory=list)
     fund_report_dates: dict[str, date] = field(default_factory=dict)
     paths: list[ExposurePath] = field(default_factory=list)
+    # What each holding is worth, added up across accounts: the base the paths are shares of.
+    holding_value: dict[int, Decimal] = field(default_factory=dict)
 
     @property
     def company_total(self) -> Decimal:
@@ -169,24 +172,12 @@ class Exposure:
 
 def look_through(conn: Connection, as_of: datetime, account_id: int | None = None) -> Exposure:
     result = Exposure(as_of=as_of)
-    # A snapshot exists for an account if either holdings or cash were imported, so selling
-    # everything to cash still counts as the latest snapshot.
-    snapshots = conn.execute(
-        text(
-            """
-            SELECT account_id, max(as_of) AS snap FROM (
-                SELECT account_id, as_of FROM holding WHERE known_at <= :t
-                UNION ALL
-                SELECT account_id, as_of FROM cash_balance WHERE known_at <= :t
-            ) s
-            WHERE as_of <= :t AND (CAST(:a AS bigint) IS NULL OR account_id = :a)
-            GROUP BY account_id
-            """
-        ),
-        {"t": as_of, "a": account_id},
-    ).all()
-    for acct in snapshots:
-        result.snapshot_as_of[acct.account_id] = acct.snap
+    # The same security in two accounts is one holding: values are added up before look-through,
+    # so paths and totals are per security, not per account.
+    held: dict[int, Any] = {}
+    tickers: dict[int, str] = {}
+    for acct_id, snap in live_snapshots(conn, as_of, account_id).items():
+        result.snapshot_as_of[acct_id] = snap
         positions = conn.execute(
             text(
                 """
@@ -195,14 +186,14 @@ def look_through(conn: Connection, as_of: datetime, account_id: int | None = Non
                 WHERE h.account_id = :a AND h.as_of = :snap AND h.known_at <= :t
                 """
             ),
-            {"a": acct.account_id, "snap": acct.snap, "t": as_of},
+            {"a": acct_id, "snap": snap, "t": as_of},
         ).all()
         cash = conn.execute(
             text(
                 "SELECT amount FROM cash_balance "
                 "WHERE account_id = :a AND as_of = :snap AND known_at <= :t"
             ),
-            {"a": acct.account_id, "snap": acct.snap, "t": as_of},
+            {"a": acct_id, "snap": snap, "t": as_of},
         ).scalar_one_or_none()
         result.cash += cash or ZERO
         result.total_value += cash or ZERO
@@ -212,16 +203,20 @@ def look_through(conn: Connection, as_of: datetime, account_id: int | None = Non
                     f"{p.ticker or p.name} has no broker market value; re-import the positions CSV"
                 )
             result.total_value += p.market_value
-            label = p.ticker or p.name
-            if p.type == "fund":
-                _add_fund(conn, result, p.security_id, p.name, label, p.market_value, as_of)
-            else:
-                result.names[p.security_id] = p.name
-                result.paths.append(
-                    ExposurePath(p.security_id, label, p.security_id, p.market_value, "direct")
-                )
-                _add(result.by_company, p.security_id, p.market_value)
-                _add(result.by_country, p.country or "Unknown (direct holding)", p.market_value)
+            held.setdefault(p.security_id, p)
+            _add(result.holding_value, p.security_id, p.market_value)
+            if p.ticker:  # the same choice as api/positions.py when accounts spell it differently
+                tickers[p.security_id] = max(p.ticker, tickers.get(p.security_id, ""))
+    for p in held.values():
+        value = result.holding_value[p.security_id]
+        label = tickers.get(p.security_id) or p.name
+        if p.type == "fund":
+            _add_fund(conn, result, p.security_id, p.name, label, value, as_of)
+        else:
+            result.names[p.security_id] = p.name
+            result.paths.append(ExposurePath(p.security_id, label, p.security_id, value, "direct"))
+            _add(result.by_company, p.security_id, value)
+            _add(result.by_country, p.country or "Unknown (direct holding)", value)
     if result.cash:
         result.by_country["Cash"] = result.cash  # so countries add up to the portfolio too
     _sector_rollup(conn, result, as_of)
@@ -441,3 +436,32 @@ def _add_fund(
         placed += part
         _add(out.by_country, ln.country, part)
     _add(out.by_country, "Not equity / not reported", value - placed)
+
+
+@dataclass(frozen=True)
+class MaterialCompany:
+    name: str
+    share: float  # of the portfolio, by economic exposure (funded value plus swaps)
+    via: tuple[str, ...]  # the holdings that give the exposure
+
+
+def material_companies(x: Exposure, min_share: float = 0.01) -> dict[int, MaterialCompany]:
+    """The companies that are at least `min_share` of the portfolio, and how each is reached."""
+    total = float(x.total_value) or 1.0
+    via: dict[int, set[str]] = {}
+    for path in x.paths:
+        via.setdefault(path.company_id, set()).add(path.holding)
+    out: dict[int, MaterialCompany] = {}
+    for company_id, value in x.economic_by_company.items():
+        share = float(value) / total
+        if share >= min_share:
+            name = x.names.get(company_id, str(company_id))
+            out[company_id] = MaterialCompany(
+                name, share, tuple(sorted(via.get(company_id, set())))
+            )
+    return out
+
+
+def exposure_entity_ids(x: Exposure) -> set[int]:
+    """Every company the portfolio reaches, funded or through a swap, however small."""
+    return set(x.by_company) | set(x.economic_by_company) | {p.holding_id for p in x.paths}

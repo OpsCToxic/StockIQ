@@ -31,3 +31,25 @@ def test_distinctive_tokens_drop_generic_words() -> None:
 
 def test_backslash_state_tags_are_stripped_too() -> None:
     assert normalize_name("US BANCORP \\DE\\") == normalize_name("US Bancorp") == "us bancorp"
+
+
+def test_a_trailing_dot_com_is_not_part_of_the_name() -> None:
+    assert normalize_name("AMAZON COM INC") == "amazon"
+    assert normalize_name("Amazon.com, Inc.") == "amazon"
+    assert normalize_name("Wix.com Ltd.") == "wix"
+
+
+def test_the_and_left_by_and_co_is_dropped() -> None:
+    assert normalize_name("JPMORGAN CHASE & CO") == "jpmorgan chase"
+    assert normalize_name("ELI LILLY & Co") == "eli lilly"
+    assert normalize_name("WELLS FARGO & COMPANY/MN") == "wells fargo"
+
+
+def test_and_inside_a_name_stays() -> None:
+    assert normalize_name("Procter & Gamble Co") == "procter and gamble"
+    assert normalize_name("Johnson & Johnson") == "johnson and johnson"
+
+
+def test_a_name_is_never_emptied_by_the_trailing_rule() -> None:
+    assert normalize_name("Com") == "com"
+    assert normalize_name("And Co") == "and"

@@ -9,6 +9,7 @@ import json
 import sys
 from dataclasses import asdict
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import Connection, text
 
@@ -52,12 +53,12 @@ def enqueue(
     )
 
 
-def pending(conn: Connection, limit: int = 50) -> list[dict[str, object]]:
+def pending(conn: Connection, limit: int = 50) -> list[dict[str, Any]]:
     rows = conn.execute(
         text(
             """
             SELECT q.id, q.source_ref, q.mention, q.candidates, q.confidence, q.method,
-                   e.name AS proposed
+                   q.proposed_entity_id, e.name AS proposed
             FROM review_queue q LEFT JOIN entity e ON e.id = q.proposed_entity_id
             WHERE q.status = 'pending' ORDER BY q.confidence DESC, q.id LIMIT :n
             """
@@ -180,7 +181,7 @@ def _main(argv: list[str]) -> int:
                     print(
                         f"     {item['method']} {item['confidence']}  proposed: {item['proposed']}"
                     )
-                    for c in item["candidates"][:3]:  # type: ignore[index]
+                    for c in item["candidates"][:3]:
                         print(f"       candidate {c['entity_id']}: {c['name']} ({c['score']})")
             case ["search", *words] if words:
                 for i, name, cik, sim in search(conn, " ".join(words)):

@@ -1,0 +1,237 @@
+{
+ "results": [
+  {
+   "id": "3f8d128f6087b8a86bbe910ceab278dcd68be72e6758082de65fa3387f933ffc",
+   "publisher": {
+    "name": "The Motley Fool",
+    "homepage_url": "https://www.fool.com/",
+    "logo_url": "https://s3.massive.com/public/assets/news/logos/themotleyfool.svg",
+    "favicon_url": "https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico"
+   },
+   "title": "Tesla Beat Wall Street's Delivery Estimate by Nearly 74,000 Vehicles Under Elon Musk",
+   "author": "Reuben Gregg Brewer",
+   "published_utc": "2026-07-22T15:15:00Z",
+   "article_url": "https://www.fool.com/investing/2026/07/22/tesla-beat-wall-streets-delivery-estimate-by-nearl/?source=iedfolrf0000001",
+   "tickers": [
+    "TSLA"
+   ],
+   "image_url": "https://g.foolcdn.com/image/?url=https%3A%2F%2Fg.foolcdn.com%2Feditorial%2Fimages%2F879326%2Felon-musk_tesla_tsla_ceo_imagesource_the-white-house.jpg&w=1200&op=resize",
+   "description": "Tesla delivered 480,126 vehicles in Q2 2026, beating Wall Street's consensus estimate of ~406,000 by nearly 74,000 units and representing a 25% year-over-year increase. However, the article argues that this success was driven more by external factors—including recovery from 2025 political backlash, increased EV adoption due to higher gas prices from Middle East geopolitical conflict, and increased competition—rather than CEO Elon Musk's direct operational decisions. Despite strong delivery numbers, Tesla's stock fell after the announcement, with investors focused on upcoming earnings and concerns about Musk's shift toward AI, automation, and humanoid robots requiring significant capital spending.",
+   "keywords": [
+    "Tesla deliveries",
+    "Q2 2026 earnings",
+    "Wall Street estimates",
+    "EV market",
+    "Elon Musk",
+    "geopolitical conflict",
+    "gas prices",
+    "AI and automation",
+    "capital spending"
+   ],
+   "insights": [
+    {
+     "ticker": "TSLA",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "While Tesla beat delivery expectations significantly (480,126 vs. 406,000 expected), the article attributes this success primarily to external market factors (higher gas prices, recovery from political backlash) rather than operational excellence. Additionally, the stock fell after the announcement, and investor concerns about future capital-intensive spending on AI and automation projects create uncertainty about long-term profitability despite near-term delivery strength."
+    }
+   ]
+  },
+  {
+   "id": "3468b74725c4fe9f96fda8ebb53e18b4abd80b29a5840d29c31335254b7deb6d",
+   "publisher": {
+    "name": "The Motley Fool",
+    "homepage_url": "https://www.fool.com/",
+    "logo_url": "https://s3.massive.com/public/assets/news/logos/themotleyfool.svg",
+    "favicon_url": "https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico"
+   },
+   "title": "Stock Market Midday, July 22: Markets Brace for Alphabet Earnings as Hyperscaler's AI Debt Comes Into Focus",
+   "author": "Emma Newbery",
+   "published_utc": "2026-07-22T16:19:14Z",
+   "article_url": "https://www.fool.com/coverage/stock-market-today/2026/07/22/stock-market-midday-july-22-markets-brace-for-alphabet-earnings-as-hyperscaler-s-ai-debt-comes-under-spotlight/?source=iedfolrf0000001",
+   "tickers": [
+    "GOOG",
+    "GOOGL",
+    "GOOGM",
+    "GOOGN",
+    "MSFT",
+    "AMZN",
+    "META",
+    "TSLA",
+    "SMCI",
+    "SMCIP"
+   ],
+   "image_url": "https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2F8df196edf8e8c0401e1e66caa1b50f898f1c2d48-1400x1251.png%3Fw%3D800%26q%3D75%26fit%3Dmax%26auto%3Dformat&w=1200&op=resize",
+   "description": "Markets showed mixed performance on July 22, 2026, with tech stocks under pressure amid concerns about massive AI infrastructure spending. Oil prices surged above $86/barrel due to Middle East tensions, fueling inflation worries. Goldman Sachs highlighted $489 billion in AI-related debt issuance this year, with hyperscalers accounting for 40%. Investors await Alphabet and Tesla earnings after hours to assess whether intensive AI spending is translating to revenue growth.",
+   "keywords": [
+    "AI debt",
+    "hyperscalers",
+    "earnings",
+    "tech stocks",
+    "oil prices",
+    "inflation concerns",
+    "Middle East tensions"
+   ],
+   "insights": [
+    {
+     "ticker": "GOOG",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Stock up slightly (+0.32%/+0.25%), but facing scrutiny over massive AI infrastructure spending. Earnings report expected after hours will be critical in determining if AI investments are yielding revenue growth."
+    },
+    {
+     "ticker": "GOOGL",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Stock up slightly (+0.32%/+0.25%), but facing scrutiny over massive AI infrastructure spending. Earnings report expected after hours will be critical in determining if AI investments are yielding revenue growth."
+    },
+    {
+     "ticker": "GOOGM",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Stock up slightly (+0.32%/+0.25%), but facing scrutiny over massive AI infrastructure spending. Earnings report expected after hours will be critical in determining if AI investments are yielding revenue growth."
+    },
+    {
+     "ticker": "GOOGN",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Stock up slightly (+0.32%/+0.25%), but facing scrutiny over massive AI infrastructure spending. Earnings report expected after hours will be critical in determining if AI investments are yielding revenue growth."
+    },
+    {
+     "ticker": "MSFT",
+     "sentiment": "negative",
+     "sentiment_reasoning": "Down 2.09% in early trading. As a major hyperscaler accounting for 40% of AI-related debt issuance ($489B total), investors are concerned about whether spending translates to returns."
+    },
+    {
+     "ticker": "AMZN",
+     "sentiment": "negative",
+     "sentiment_reasoning": "Down 1.47% in early trading. Similar to Microsoft, Amazon is a major hyperscaler with significant AI debt exposure, raising questions about ROI on infrastructure investments."
+    },
+    {
+     "ticker": "META",
+     "sentiment": "negative",
+     "sentiment_reasoning": "Down 2.17% in early trading. As another major hyperscaler with substantial AI debt, investors are concerned about the company's ability to monetize heavy AI spending."
+    },
+    {
+     "ticker": "TSLA",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Down slightly 0.30%. Earnings expected after hours; no specific AI debt concerns mentioned, but included in focus as a Magnificent Seven company."
+    },
+    {
+     "ticker": "SMCI",
+     "sentiment": "positive",
+     "sentiment_reasoning": "Surged over 24% (+20.32%) after announcing expectations for 2026 gross margins to double, benefiting from strong AI infrastructure demand."
+    },
+    {
+     "ticker": "SMCIP",
+     "sentiment": "positive",
+     "sentiment_reasoning": "Surged over 24% (+20.32%) after announcing expectations for 2026 gross margins to double, benefiting from strong AI infrastructure demand."
+    }
+   ]
+  },
+  {
+   "id": "78a22607102aabdd152e8a7d16d1f61897bffd0b45089ee096476cd1b4e41af2",
+   "publisher": {
+    "name": "The Motley Fool",
+    "homepage_url": "https://www.fool.com/",
+    "logo_url": "https://s3.massive.com/public/assets/news/logos/themotleyfool.svg",
+    "favicon_url": "https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico"
+   },
+   "title": "Predicting SpaceX's Valuation at the End of 2026",
+   "author": "Geoffrey Seiler",
+   "published_utc": "2026-07-22T17:29:00Z",
+   "article_url": "https://www.fool.com/investing/2026/07/22/predicting-spacex-valuation-by-end-of-2026/?source=iedfolrf0000001",
+   "tickers": [
+    "SPCX",
+    "TSLA"
+   ],
+   "image_url": "https://g.foolcdn.com/image/?url=https%3A%2F%2Fg.foolcdn.com%2Feditorial%2Fimages%2F877841%2Fspcx.png&w=1200&op=resize",
+   "description": "SpaceX stock, currently trading at $118.41, faces significant downside pressure and could trade in the $50-70 range by year-end 2026, according to analyst Geoffrey Seiler. Despite Raymond James' $800 price target, the author believes Morningstar's $62 fair value estimate is more realistic. Key headwinds include upcoming lock-up expirations flooding the market with shares, an extreme valuation (1.6T market cap on <$19B revenue), and the company's expected cash burn until 2035. While strong revenue growth is projected, SpaceX remains unprofitable and will require significant capital raises.",
+   "keywords": [
+    "SpaceX valuation",
+    "IPO performance",
+    "lock-up expiration",
+    "price target",
+    "market cap",
+    "revenue growth",
+    "cash flow",
+    "stock downside"
+   ],
+   "insights": [
+    {
+     "ticker": "SPCX",
+     "sentiment": "negative",
+     "sentiment_reasoning": "The article predicts significant downside for SpaceX stock, citing overvaluation relative to fundamentals, upcoming share dilution from lock-up expirations, continued cash burn until 2035, and the need for substantial capital raises. Despite revenue growth projections, the company's extreme valuation and lack of profitability support a bearish outlook."
+    },
+    {
+     "ticker": "TSLA",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Tesla is mentioned as a historical comparison point for valuation multiples in early years post-IPO (15-20x P/S), used to establish a framework for SpaceX's potential valuation range. No direct investment thesis or sentiment is expressed about Tesla itself."
+    }
+   ]
+  },
+  {
+   "id": "b55045950f916d82172df10fdaf287848083f82fc4ed5e5d98ca565c2aaa9c33",
+   "publisher": {
+    "name": "The Motley Fool",
+    "homepage_url": "https://www.fool.com/",
+    "logo_url": "https://s3.massive.com/public/assets/news/logos/themotleyfool.svg",
+    "favicon_url": "https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico"
+   },
+   "title": "Archer Aviation vs. Lucid: Which Electric Vehicle Stock Is a Better Buy in 2026?",
+   "author": "Brendan Coffey",
+   "published_utc": "2026-07-22T18:17:32Z",
+   "article_url": "https://www.fool.com/coverage/better-buy/2026/07/22/archer-aviation-vs-lucid-which-electric-vehicle-stock-is-a-better-buy-in-2026/?source=iedfolrf0000001",
+   "tickers": [
+    "ACHR",
+    "ACHR.WS",
+    "LCID",
+    "UAL",
+    "TSLA",
+    "UBER"
+   ],
+   "image_url": "https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2Fec17828da7b88d24cf995e27c369e02cc8a081b5-1200x800.png%3Fw%3D800%26q%3D75%26fit%3Dmax%26auto%3Dformat&w=1200&op=resize",
+   "description": "Archer Aviation and Lucid Group represent contrasting bets on transportation's future—one in urban air mobility via eVTOL aircraft, the other in luxury electric vehicles. Archer trades at an extremely high 1,890x P/S ratio reflecting early commercialization, while Lucid has a lower 1.7x P/S but burns cash three times faster. The article suggests Lucid may be the better 2026 bet despite higher cash burn, given Archer's valuation premium and regulatory uncertainties, though both remain high-risk ventures.",
+   "keywords": [
+    "electric vehicles",
+    "eVTOL aircraft",
+    "urban air mobility",
+    "luxury EV market",
+    "cash burn",
+    "valuation comparison",
+    "regulatory approval",
+    "pre-commercial stage"
+   ],
+   "insights": [
+    {
+     "ticker": "ACHR",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Company has strong partnerships (United Airlines, U.S. Air Force, Stellantis) and regulatory progress, but faces significant hurdles including FAA certification delays, unproven manufacturing scale, and an extremely high 1,890x P/S valuation that doesn't justify current pricing relative to minimal revenue ($300K in FY2025)."
+    },
+    {
+     "ticker": "ACHR.WS",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Company has strong partnerships (United Airlines, U.S. Air Force, Stellantis) and regulatory progress, but faces significant hurdles including FAA certification delays, unproven manufacturing scale, and an extremely high 1,890x P/S valuation that doesn't justify current pricing relative to minimal revenue ($300K in FY2025)."
+    },
+    {
+     "ticker": "LCID",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Shows revenue growth (67% YoY to $1.35B) and positive developments like increased Uber partnership (35,000 robotaxis) and Saudi Arabia factory construction, but offset by massive cash burn ($3.8B negative FCF), high debt-to-equity (1.2x), and expected $3.6B loss in 2026. Lower P/S (1.7x) suggests better relative valuation."
+    },
+    {
+     "ticker": "UAL",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Mentioned as having a conditional $1.0 billion purchase agreement for Archer's Midnight aircraft, representing a significant partnership but with execution risk dependent on aircraft certification and commercialization timelines."
+    },
+    {
+     "ticker": "TSLA",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Mentioned as competitive pressure on Lucid in the premium EV market, representing an established competitor with manufacturing scale and market dominance that poses risks to Lucid's sales growth."
+    },
+    {
+     "ticker": "UBER",
+     "sentiment": "neutral",
+     "sentiment_reasoning": "Increased investment in Lucid to $500 million and expanded robotaxi agreement to 35,000 vehicles, indicating confidence in partnership but also representing customer concentration risk for Lucid."
+    }
+   ]
+  }
+ ],
+ "status": "OK",
+ "request_id": "0c261265b6087c8030a1110698220aa7",
+ "count": 4
+}

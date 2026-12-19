@@ -1,0 +1,28 @@
+{
+  "BalanceResponse": {
+    "accountId": "84010001",
+    "accountType": "INDIVIDUAL",
+    "optionLevel": "LEVEL_1",
+    "accountDescription": "Individual Brokerage",
+    "quoteMode": 6,
+    "dayTraderStatus": "NO_PDT",
+    "accountMode": "MARGIN",
+    "Cash": { "fundsForOpenOrdersCash": 0, "moneyMktBalance": 0 },
+    "Computed": {
+      "cashAvailableForInvestment": 100.0,
+      "cashAvailableForWithdrawal": 100.0,
+      "netCash": 100.0,
+      "cashBalance": 100.0,
+      "settledCashForInvestment": 100.0,
+      "unSettledCashForInvestment": 0,
+      "marginBuyingPower": 200.0,
+      "cashBuyingPower": 100.0,
+      "RealTimeValues": {
+        "totalAccountValue": 4600.4,
+        "netMv": 4500.4,
+        "netMvLong": 4500.4,
+        "netMvShort": 0
+      }
+    }
+  }
+}
