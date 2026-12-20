@@ -136,23 +136,35 @@ export function lastCloseDetail(day: string, provisional = false): string {
   return `Since the last close, ${named}${note}`;
 }
 
-/** How a company's Reddit attention compares with its own last 30 days (ADR 0024). */
-export function attentionWord(ratio: number | null | undefined, usual: number): string {
-  if (usual <= 0 || ratio == null) return "new: no posts in the 30 days before";
-  if (ratio >= 1.5) return `${ratio.toFixed(1)}× usual`;
-  if (ratio <= 0.67) return "quieter than usual";
-  return "about usual";
-}
-
-/** "mostly positive" for a tone that is shown, or null when there are too few labelled posts. */
-export function leaningWord(tone: string | null | undefined): string | null {
-  return tone ? `mostly ${TONE_WORDS[tone]?.toLowerCase() ?? tone}` : null;
-}
-
 /** When the Reddit data ends, in New York time: the archive runs behind Reddit. */
 export function dataThrough(at: string, now: Date = new Date()): string {
   const t = new Date(at);
   const thisWeek = now.getTime() - t.getTime() < 6 * 86_400_000;
   const day = thisWeek ? nyWeekday.format(t) : nyMonthDay.format(t);
   return `data through ${day} ${nyTime.format(t)} ET`.replace(/ /g, " ");
+}
+
+const LEGAL_SUFFIX = /[,.]?\s+(inc|corp|corporation|co|company|ltd|plc|pbc|lp|n\.?v|s\.?a|holdings|group)\.?$/i;
+
+/** A company name for a chip: legal suffixes dropped, shouting capitals put in title case. */
+export function shortName(name: string): string {
+  let out = name.replace(/\/[A-Z]+\/?$/, "").trim(); // "COSTCO WHOLESALE CORP /NEW"
+  for (let i = 0; i < 2 && LEGAL_SUFFIX.test(out); i++) out = out.replace(LEGAL_SUFFIX, "").trim();
+  if (out === out.toUpperCase() && /[A-Z]{4,}/.test(out)) {
+    out = out.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  return out;
+}
+
+export interface Pill {
+  text: string;
+  kind: "up" | "down" | "flat" | "new";
+}
+
+/** The attention chip: up, about usual, quieter, or new (no posts in the 30 days before). */
+export function attentionPill(ratio: number | null | undefined, usual: number): Pill {
+  if (usual <= 0 || ratio == null) return { text: "New", kind: "new" };
+  if (ratio >= 1.5) return { text: `▲ ${ratio.toFixed(1)}× usual`, kind: "up" };
+  if (ratio <= 0.67) return { text: "▼ Quieter", kind: "down" };
+  return { text: "≈ Usual", kind: "flat" };
 }

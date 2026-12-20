@@ -10,7 +10,7 @@ import { FeedList } from "./FeedList";
 import { FilingList } from "./Filings";
 import { HoldingsTable } from "./HoldingsTable";
 import { LiveStatus } from "./LiveStatus";
-import { SocialCard } from "./SocialCard";
+import { SocialAsOf, SocialCard } from "./SocialCard";
 
 const FEED_POLL_MS = 5 * 60_000; // the news source's own cadence (ADR 0009, F)
 const FEED_LIMIT = 500; // the API's cap: all of today (about 200 stories on a weekday)
@@ -84,6 +84,7 @@ export function Home() {
       <section className="card home-social" aria-labelledby="social-h">
         <div className="home-head">
           <h2 id="social-h">On Reddit</h2>
+          {social.data && <SocialAsOf data={social.data} />}
         </div>
         {social.isPending && <p className="muted">Loading…</p>}
         {social.isError && (

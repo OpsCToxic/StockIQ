@@ -2011,26 +2011,93 @@ main.wide {
   background-color: var(--scroll-thumb-hover);
 }
 
-/* Reddit (ADR 0024): a quiet line under a holding, and the posts under each company in the card. */
-.social-chip {
-  display: block;
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--text-muted);
+/* Pills (ADR 0024): short, readable chips in sentence case; the colour repeats the words. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
   cursor: help;
 }
 
-.social-chip.tone-positive {
+.pill-up {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.pill-down,
+.pill-muted {
+  color: var(--text-muted);
+}
+
+.pill-new {
+  color: var(--accent-2);
+  border-color: color-mix(in srgb, var(--accent-2) 55%, transparent);
+}
+
+.pill-gain {
   color: var(--gain-text);
+  border-color: var(--gain-text);
 }
 
-.social-chip.tone-negative {
+.pill-loss {
   color: var(--loss-text);
+  border-color: var(--loss-text);
 }
 
-.social-asof {
-  margin: 0 0 8px;
+.pill-empty {
+  color: var(--text-muted);
+  border-style: dashed;
+  background: transparent;
+}
+
+.social-pill {
+  margin-top: 4px;
+}
+
+.social-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.social-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.social-row:first-child {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.social-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.social-name {
+  margin-right: 4px;
+  cursor: help;
+}
+
+.social-more {
+  margin-top: 6px;
   font-size: 13px;
+}
+
+.social-more summary {
+  color: var(--text-muted);
+  cursor: pointer;
 }
 
 .social-posts {

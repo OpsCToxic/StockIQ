@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Flag, HoldingRow, Tone } from "../api/types";
 import {
-  attentionWord,
+  attentionPill,
   dataThrough,
   flagSentence,
   lookThroughNote,
   lastCloseDetail,
-  leaningWord,
   priceAsOf,
+  shortName,
   spreadSentence,
   toneDetail,
   toneWord,
@@ -152,19 +152,25 @@ describe("lastCloseDetail", () => {
 });
 
 describe("social wording", () => {
-  it("compares attention with the company's own usual", () => {
-    expect(attentionWord(3.14, 4)).toBe("3.1× usual");
-    expect(attentionWord(1.1, 4)).toBe("about usual");
-    expect(attentionWord(0.5, 4)).toBe("quieter than usual");
-    expect(attentionWord(null, 0)).toBe("new: no posts in the 30 days before");
-  });
-  it("names the leaning only when tone is shown", () => {
-    expect(leaningWord("positive")).toBe("mostly positive");
-    expect(leaningWord(null)).toBeNull();
-  });
   it("says when the data ends", () => {
     expect(dataThrough("2026-12-17T18:06:45Z", new Date("2026-12-20T05:00:00Z"))).toBe(
       "data through Thu 1:06 PM ET",
     );
+  });
+});
+
+describe("chips", () => {
+  it("shortens company names for a chip", () => {
+    expect(shortName("NVIDIA CORP")).toBe("Nvidia");
+    expect(shortName("ADVANCED MICRO DEVICES INC")).toBe("Advanced Micro Devices");
+    expect(shortName("Tesla, Inc.")).toBe("Tesla");
+    expect(shortName("COSTCO WHOLESALE CORP /NEW")).toBe("Costco Wholesale");
+    expect(shortName("Anthropic, PBC")).toBe("Anthropic");
+  });
+  it("turns attention into a short chip", () => {
+    expect(attentionPill(2.31, 4)).toEqual({ text: "▲ 2.3× usual", kind: "up" });
+    expect(attentionPill(1.0, 4).kind).toBe("flat");
+    expect(attentionPill(0.5, 4)).toEqual({ text: "▼ Quieter", kind: "down" });
+    expect(attentionPill(null, 0).kind).toBe("new");
   });
 });

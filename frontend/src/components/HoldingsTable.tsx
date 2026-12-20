@@ -1,6 +1,6 @@
 import type { HoldingRow, SocialChip } from "../api/types";
 import { money, num, percent, price, signed, signedPercent } from "../lib/format";
-import { SINCE_LAST_CLOSE, attentionWord, lastCloseDetail, leaningWord } from "../lib/labels";
+import { SINCE_LAST_CLOSE, attentionPill, lastCloseDetail, shortName, toneWord } from "../lib/labels";
 import { hashFor } from "../lib/route";
 
 interface Props {
@@ -123,20 +123,19 @@ export function HoldingsTable({ rows, cash, social }: Props) {
   );
 }
 
-/** A quiet line under a holding: the company it reaches that Reddit discusses most. */
+/** A pill under a holding: the company it reaches that Reddit discusses most (ADR 0024). */
 function RedditChip({ chip }: { chip: SocialChip | undefined }) {
   if (!chip) return null;
-  const leaning = chip.tone_shown ? leaningWord(chip.tone) : null;
-  const parts = [`${chip.company}`, attentionWord(chip.ratio, chip.ratio == null ? 0 : 1), leaning]
-    .filter(Boolean)
-    .join(" · ");
-  const toneClass = chip.tone === "positive" ? "tone-positive" : chip.tone === "negative" ? "tone-negative" : "";
+  const attention = attentionPill(chip.ratio, chip.ratio == null ? 0 : 1);
+  const toneText = chip.tone_shown && chip.tone ? toneWord({ label: chip.tone }) : null;
+  const toneKind = chip.tone === "positive" ? "pill-gain" : chip.tone === "negative" ? "pill-loss" : "";
   return (
     <span
-      className={`social-chip ${chip.tone_shown ? toneClass : ""}`}
-      title={`${chip.posts} Reddit posts in the latest 24 hours of data. Tone is a model's reading, unverified, not a forecast.`}
+      className={`pill social-pill ${chip.tone_shown ? toneKind : ""}`}
+      title={`${chip.company}: ${chip.posts} Reddit posts in the latest 24 hours of data${toneText ? `; tone ${toneText.toLowerCase()} (FinBERT, unverified, not a forecast)` : ""}`}
     >
-      Reddit: {parts}
+      Reddit · {shortName(chip.company)} {attention.text}
+      {toneText ? ` · ${toneText}` : ""}
     </span>
   );
 }
