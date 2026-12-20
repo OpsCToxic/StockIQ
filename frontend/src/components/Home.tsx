@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchFeed, fetchFilings, fetchHoldings, isNotFound } from "../api/client";
-import type { HoldingsResponse } from "../api/types";
+import { fetchFeed, fetchFilings, fetchHoldings, fetchSocial, isNotFound } from "../api/client";
+import type { HoldingsResponse, SocialChip } from "../api/types";
 import { money, num, percent } from "../lib/format";
 import { SINCE_LAST_CLOSE, lastCloseDetail, moveWord, priceAsOf } from "../lib/labels";
 import { useLiveNews } from "../lib/liveNews";
@@ -10,6 +10,7 @@ import { FeedList } from "./FeedList";
 import { FilingList } from "./Filings";
 import { HoldingsTable } from "./HoldingsTable";
 import { LiveStatus } from "./LiveStatus";
+import { SocialCard } from "./SocialCard";
 
 const FEED_POLL_MS = 5 * 60_000; // the news source's own cadence (ADR 0009, F)
 const FEED_LIMIT = 500; // the API's cap: all of today (about 200 stories on a weekday)
@@ -51,6 +52,9 @@ export function Home() {
     refetchInterval: FEED_POLL_MS,
   });
   const filingCount = filings.data?.total ?? 0;
+  // Reddit attention and tone (ADR 0024); refetched when the social worker stores posts.
+  const social = useQuery({ queryKey: ["social"], queryFn: fetchSocial, refetchInterval: FEED_POLL_MS });
+  const chips = new Map<number, SocialChip>((social.data?.chips ?? []).map((c) => [c.holding_id, c]));
 
   if (holdings.isError && isNotFound(holdings.error)) {
     return (
@@ -74,7 +78,24 @@ export function Home() {
             {holdings.error.message}
           </p>
         )}
-        {holdings.data && <Portfolio data={holdings.data} />}
+        {holdings.data && <Portfolio data={holdings.data} social={chips} />}
+      </section>
+
+      <section className="card home-social" aria-labelledby="social-h">
+        <div className="home-head">
+          <h2 id="social-h">On Reddit</h2>
+        </div>
+        {social.isPending && <p className="muted">Loading…</p>}
+        {social.isError && (
+          <p className="error" role="alert">
+            {social.error.message}
+          </p>
+        )}
+        {social.data && (
+          <div className="feed-scroll">
+            <SocialCard data={social.data} />
+          </div>
+        )}
       </section>
 
       <section className="card home-filings" aria-labelledby="filings-h">
@@ -170,7 +191,7 @@ function Delta({ amount, share, digits = 2, label, note, title }: {
   );
 }
 
-function Portfolio({ data }: { data: HoldingsResponse }) {
+function Portfolio({ data, social }: { data: HoldingsResponse; social: Map<number, SocialChip> }) {
   const change = data.latest_change == null ? null : num(data.latest_change);
   const newest = data.holdings.find((h) => h.latest_at === data.latest_at);
   const unpriced = data.holdings.filter((h) => h.latest_change == null).map((h) => h.ticker);
@@ -206,7 +227,7 @@ function Portfolio({ data }: { data: HoldingsResponse }) {
           )}
         </div>
       </div>
-      <HoldingsTable rows={data.holdings} cash={data.cash} />
+      <HoldingsTable rows={data.holdings} cash={data.cash} social={social} />
       <details className="notes">
         <summary>About these numbers</summary>
         <ul>

@@ -158,6 +158,7 @@ Graduation path: Kafka/Redpanda if event volume outgrows Redis Streams. Event sc
 - `calendar_event(id, entity_id?, type, scheduled_at, confirmed, source)`
 - `event_study(entity_id, event_type, window, n, mean_ret, median_ret, p25, p75, computed_at)`
 - `social_metric(entity_id, source, bucket_ts, mentions, mention_z, bull_ratio, unique_authors)` (hypertable)
+- `social_post(doc_id, source, subreddit, author, created_at, known_at, backfilled, score, num_comments, upvote_ratio, flair, tagged_at)` — one row per kept Reddit post (ADR 0024); the post itself is a `document` (title, first 500 characters, link); tags in `document_entity`, tone in `document_sentiment`
 - `insider_trade(...)` · `inst_position(...)` · `short_interest(...)` · `congress_trade(...)`
 - `signal(id, module, kind, entity_id, ts, strength, payload_json)` — every module's output, one shape
 - `alert(id, signal_ids[], tier, materiality, exposure_path_json, status, delivered_at, feedback)`
@@ -198,6 +199,8 @@ classifier trained partly on StockTwits tags; LLM only for spot checks) → qual
 accounts, low karma, near-duplicate bursts) → per-entity lead/lag test, reporting "no measurable
 edge" where true.
 
+
+**Built so far (ADR 0024):** Reddit posts only (comments time out on the archive), six investing subreddits, polled by the `social-worker`; matching by the shared matcher (`entities/mentions.py`, `entities/tagging.py`) plus bare tickers with finance context and an ambiguous-ticker list; FinBERT tone; attention as posts in the latest 24 hours of data against the company's own 30-day daily average (daily, not hourly, at about 290 posts a day). Shown on Home as an "On Reddit" card and holding chips via `GET /portfolio/social`. Not built: StockTwits, Hacker News, quality weighting, lead/lag, divergence.
 ### Smart-money signals
 - Form 4: separate open-market buys (code P) from sells, exercises, 10b5-1 trades; cluster buys = 3+ insiders within 30 days.
 - 13F: QoQ holder-count and share changes; new positions from a chosen manager watchlist.

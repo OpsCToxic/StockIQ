@@ -1,11 +1,12 @@
-"""Live updates: `GET /feed/stream`, Server-Sent Events, for news, prices and filings.
+"""Live updates: `GET /feed/stream`, Server-Sent Events, for news, prices, filings and Reddit.
 
 The news worker sends `NOTIFY news_updated` after a sweep that tagged or labelled articles; the
 prices worker sends `NOTIFY prices_updated` after storing minute bars (ADR 0022); the filings
-worker sends `NOTIFY filings_updated` after storing new filings (ADR 0021). Each open page holds
-one of these streams; on `event: news` it fetches the feed again, on `event: prices` the holdings,
-on `event: filings` the filings. The stream carries only the signal, never the data, so the feed,
-holdings and filings endpoints stay the one place that ranks, filters and values.
+worker sends `NOTIFY filings_updated` after storing new filings (ADR 0021); the social worker sends
+`NOTIFY social_updated` after storing or tagging Reddit posts (ADR 0024). Each open page holds one
+of these streams and, on the matching event (`news`, `prices`, `filings`, `social`), fetches that
+data again. The stream carries only the signal, never the data, so the endpoints stay the one
+place that ranks, filters and values.
 
 Server-Sent Events rather than the WebSocket the architecture sketches: updates flow one way, and
 the browser's EventSource reconnects by itself. One database connection per open page, waiting in
@@ -28,8 +29,14 @@ router = APIRouter()
 CHANNEL = "news_updated"
 PRICES_CHANNEL = "prices_updated"
 FILINGS_CHANNEL = "filings_updated"
+SOCIAL_CHANNEL = "social_updated"
 # channel -> event name sent to the page
-EVENTS = {CHANNEL: "news", PRICES_CHANNEL: "prices", FILINGS_CHANNEL: "filings"}
+EVENTS = {
+    CHANNEL: "news",
+    PRICES_CHANNEL: "prices",
+    FILINGS_CHANNEL: "filings",
+    SOCIAL_CHANNEL: "social",
+}
 HEARTBEAT_SECONDS = 15
 RETRY_MS = 5000
 

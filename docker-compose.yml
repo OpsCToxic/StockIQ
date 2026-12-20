@@ -147,6 +147,43 @@ services:
       minio:
         condition: service_started
 
+  # Social worker (ADR 0024): Reddit posts from the Arctic Shift archive every 15 minutes, tagged to
+  # companies and labelled by FinBERT on the GPU (the news worker's image settings, so the build is
+  # shared). Opt-in: `docker compose --profile workers up -d --build --no-deps social-worker`.
+  # Without a GPU, remove `deploy` and FinBERT runs on the CPU. Stop it before the database tests.
+  social-worker:
+    build:
+      context: .
+      args:
+        UV_EXTRAS: "--extra nlp"
+    profiles: ["workers"]
+    volumes:
+      - hf-cache:/cache/hf
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: ["python", "-m", "stockiq.orchestration.social_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
 volumes:
   db-data:
   redis-data:

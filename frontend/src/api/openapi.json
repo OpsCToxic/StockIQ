@@ -814,6 +814,24 @@
         }
       }
     },
+    "/portfolio/social": {
+      "get": {
+        "summary": "Portfolio Social",
+        "operationId": "portfolio_social_portfolio_social_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -3341,6 +3359,269 @@
           "citations"
         ],
         "title": "SentenceOut"
+      },
+      "SocialChipOut": {
+        "properties": {
+          "holding_id": {
+            "type": "integer",
+            "title": "Holding Id"
+          },
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "posts": {
+            "type": "integer",
+            "title": "Posts"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          },
+          "tone_shown": {
+            "type": "boolean",
+            "title": "Tone Shown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding_id",
+          "company_id",
+          "company",
+          "posts",
+          "ratio",
+          "tone",
+          "tone_shown"
+        ],
+        "title": "SocialChipOut"
+      },
+      "SocialCompanyOut": {
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Via"
+          },
+          "posts": {
+            "type": "integer",
+            "title": "Posts"
+          },
+          "authors": {
+            "type": "integer",
+            "title": "Authors"
+          },
+          "usual": {
+            "type": "number",
+            "title": "Usual"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          },
+          "baseline_days": {
+            "type": "integer",
+            "title": "Baseline Days"
+          },
+          "tone": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tone"
+          },
+          "tone_shown": {
+            "type": "boolean",
+            "title": "Tone Shown"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/SocialPostOut"
+            },
+            "type": "array",
+            "title": "Top"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "share",
+          "via",
+          "posts",
+          "authors",
+          "usual",
+          "ratio",
+          "z",
+          "baseline_days",
+          "tone",
+          "tone_shown",
+          "top"
+        ],
+        "title": "SocialCompanyOut"
+      },
+      "SocialPostOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subreddit": {
+            "type": "string",
+            "title": "Subreddit"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "subreddit",
+          "url",
+          "score",
+          "created_at",
+          "tone"
+        ],
+        "title": "SocialPostOut"
+      },
+      "SocialResponse": {
+        "properties": {
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "window_hours": {
+            "type": "integer",
+            "title": "Window Hours"
+          },
+          "baseline_days": {
+            "type": "integer",
+            "title": "Baseline Days"
+          },
+          "min_posts": {
+            "type": "integer",
+            "title": "Min Posts"
+          },
+          "min_tone": {
+            "type": "integer",
+            "title": "Min Tone"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/SocialCompanyOut"
+            },
+            "type": "array",
+            "title": "Companies"
+          },
+          "chips": {
+            "items": {
+              "$ref": "#/components/schemas/SocialChipOut"
+            },
+            "type": "array",
+            "title": "Chips"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_through",
+          "window_hours",
+          "baseline_days",
+          "min_posts",
+          "min_tone",
+          "companies",
+          "chips"
+        ],
+        "title": "SocialResponse"
       },
       "StandInOut": {
         "properties": {

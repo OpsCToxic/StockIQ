@@ -1,7 +1,7 @@
 # 0023 — ETF stand-in factor returns for the days the factor library has not published
 
 - **Status:** Accepted (Cameron, 2026-12-19: "lets do these now" for the ETF stand-ins; the ETF
-  pairs below are measured defaults, his to change)
+  pairs below are measured defaults for Cameron to change)
 - **Date:** 2026-12-19
 
 ## Context

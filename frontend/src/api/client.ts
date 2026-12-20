@@ -9,6 +9,7 @@ import type {
   ImportRequest,
   ImportResponse,
   ReviewQueue,
+  Social,
 } from "./types";
 
 // In development Vite proxies /api to the FastAPI backend on 127.0.0.1:8000.
@@ -129,7 +130,8 @@ export function fetchFeed(
 /**
  * Live updates: the server pushes `news` when the news worker has stored or labelled articles,
  * `prices` when the prices worker has stored minute bars (ADR 0022), and `filings` when the filings
- * worker has stored new filings (ADR 0021). Calls `onNews`, `onPrices` or `onFilings` then, and
+ * worker has stored new filings (ADR 0021), and `social` when the social worker has stored or tagged
+ * Reddit posts (ADR 0024). Calls `onNews`, `onPrices`, `onFilings` or `onSocial` then, and
  * `onStatus` as the stream connects or drops (EventSource reconnects by itself). Returns the
  * function that closes it.
  */
@@ -138,12 +140,14 @@ export function subscribeNews(
   onStatus: (live: boolean) => void,
   onPrices?: () => void,
   onFilings?: () => void,
+  onSocial?: () => void,
 ): () => void {
   const source = new EventSource(`${BASE}/feed/stream`);
   source.addEventListener("ready", () => onStatus(true));
   source.addEventListener("news", () => onNews());
   if (onPrices) source.addEventListener("prices", () => onPrices());
   if (onFilings) source.addEventListener("filings", () => onFilings());
+  if (onSocial) source.addEventListener("social", () => onSocial());
   source.onerror = () => onStatus(false);
   return () => source.close();
 }
@@ -179,4 +183,9 @@ export function fetchLatestImport(): Promise<ImportJob | null> {
 
 export function rerunImport(importId: number): Promise<ImportJob> {
   return postJson<ImportJob>(`/import/${importId}/rerun`);
+}
+
+/** Reddit attention and tone for the companies you reach (ADR 0024): the social card and chips. */
+export function fetchSocial(): Promise<Social> {
+  return get<Social>("/portfolio/social");
 }

@@ -324,6 +324,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portfolio/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Social */
+        get: operations["portfolio_social_portfolio_social_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1193,6 +1210,89 @@ export interface components {
             /** Citations */
             citations: number[];
         };
+        /** SocialChipOut */
+        SocialChipOut: {
+            /** Holding Id */
+            holding_id: number;
+            /** Company Id */
+            company_id: number;
+            /** Company */
+            company: string;
+            /** Posts */
+            posts: number;
+            /** Ratio */
+            ratio: number | null;
+            /** Tone */
+            tone: string | null;
+            /** Tone Shown */
+            tone_shown: boolean;
+        };
+        /** SocialCompanyOut */
+        SocialCompanyOut: {
+            /** Company Id */
+            company_id: number;
+            /** Name */
+            name: string;
+            /** Share */
+            share: number;
+            /** Via */
+            via: string[];
+            /** Posts */
+            posts: number;
+            /** Authors */
+            authors: number;
+            /** Usual */
+            usual: number;
+            /** Ratio */
+            ratio: number | null;
+            /** Z */
+            z: number | null;
+            /** Baseline Days */
+            baseline_days: number;
+            /** Tone */
+            tone: {
+                [key: string]: number;
+            };
+            /** Tone Shown */
+            tone_shown: boolean;
+            /** Top */
+            top: components["schemas"]["SocialPostOut"][];
+        };
+        /** SocialPostOut */
+        SocialPostOut: {
+            /** Title */
+            title: string;
+            /** Subreddit */
+            subreddit: string;
+            /** Url */
+            url: string;
+            /** Score */
+            score: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Tone */
+            tone: string | null;
+        };
+        /** SocialResponse */
+        SocialResponse: {
+            /** Data Through */
+            data_through: string | null;
+            /** Window Hours */
+            window_hours: number;
+            /** Baseline Days */
+            baseline_days: number;
+            /** Min Posts */
+            min_posts: number;
+            /** Min Tone */
+            min_tone: number;
+            /** Companies */
+            companies: components["schemas"]["SocialCompanyOut"][];
+            /** Chips */
+            chips: components["schemas"]["SocialChipOut"][];
+        };
         /**
          * StandInOut
          * @description How one factor is estimated on days the library has not published (ADR 0023).
@@ -1793,6 +1893,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    portfolio_social_portfolio_social_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialResponse"];
                 };
             };
         };

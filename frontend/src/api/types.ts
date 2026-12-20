@@ -31,3 +31,8 @@ export type ImportResponse = S["ImportResponse"];
 export type Unresolved = S["UnresolvedOut"];
 export type ImportJob = S["JobOut"];
 export type ImportStep = S["StepOut"];
+
+export type Social = S["SocialResponse"];
+export type SocialCompany = S["SocialCompanyOut"];
+export type SocialChip = S["SocialChipOut"];
+export type SocialPost = S["SocialPostOut"];

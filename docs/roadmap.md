@@ -86,7 +86,7 @@ Frontend: [ADR 0012](decisions/0012-frontend-phase-6-entity-page-smart-money.md)
 
 ## Phase 7 — Social sentiment
 Frontend: [ADR 0013](decisions/0013-frontend-phase-7-social-sentiment.md) (proposed).
-- [ ] Reddit, StockTwits, HN; attention z-scores, tone classifier, quality weighting, divergence detector
+- [~] Reddit, StockTwits, HN; attention z-scores, tone classifier, quality weighting, divergence detector. Reddit started 2026-12-20, out of phase at Cameron's request ([ADR 0024](decisions/0024-reddit-social-sentiment-v1.md), accepted): Arctic Shift posts from six investing subreddits (`connectors/arctic_shift`, migration 0025, `social-worker`), tagged with the shared matcher plus bare tickers with finance context, FinBERT tone, attention against each company's own 30 days, an "On Reddit" card and holding chips on Home. Comments not reachable (the archive times out); the archive runs about 2.5 days behind. Open: StockTwits, HN, quality weighting, divergence detector, lead/lag, the social-text gold sample
 **Gate:** entity-resolution precision on social text ≥ 90% on a labelled sample.
 
 ## Phase 8 — Workflow-builder nodes + conditioning
@@ -133,8 +133,6 @@ Out-of-phase ideas noted while working go here instead of being built.
   holdings and has no login.
 - Make `tests/gold/resolution/` cover more than VOO large caps (smaller, foreign and renamed
   companies, other ETFs) so the precision gate is not measured on the easy case.
-- Arctic Shift connector (`connectors/arctic_shift/`) for Reddit, per ADR 0004. Needs Phase 1's
-  entity and document tables. Fixtures already in `tests/fixtures/arctic_shift/`.
 - Follow-up runs after an import (ADR 0016) are one worker thread inside the API process with
   in-memory progress. Move them to Dagster (`orchestration/`) with a `holdings.imported` trigger
   once Dagster is wired; the step list in `api/pipeline.py` is the asset list.

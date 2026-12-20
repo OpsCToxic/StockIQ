@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Flag, HoldingRow, Tone } from "../api/types";
 import {
+  attentionWord,
+  dataThrough,
   flagSentence,
   lookThroughNote,
   lastCloseDetail,
+  leaningWord,
   priceAsOf,
   spreadSentence,
   toneDetail,
@@ -144,6 +147,24 @@ describe("lastCloseDetail", () => {
   it("says when the session's last minute stands in for an official close not out yet", () => {
     expect(lastCloseDetail("2026-12-21", true)).toBe(
       "Since the last close, Mon, Dec 21 (its last minute of trading; the official close arrives overnight)",
+    );
+  });
+});
+
+describe("social wording", () => {
+  it("compares attention with the company's own usual", () => {
+    expect(attentionWord(3.14, 4)).toBe("3.1× usual");
+    expect(attentionWord(1.1, 4)).toBe("about usual");
+    expect(attentionWord(0.5, 4)).toBe("quieter than usual");
+    expect(attentionWord(null, 0)).toBe("new: no posts in the 30 days before");
+  });
+  it("names the leaning only when tone is shown", () => {
+    expect(leaningWord("positive")).toBe("mostly positive");
+    expect(leaningWord(null)).toBeNull();
+  });
+  it("says when the data ends", () => {
+    expect(dataThrough("2026-12-17T18:06:45Z", new Date("2026-12-20T05:00:00Z"))).toBe(
+      "data through Thu 1:06 PM ET",
     );
   });
 });

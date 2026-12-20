@@ -4,7 +4,8 @@ import { subscribeNews } from "../api/client";
 
 /**
  * Keeps the page current: when the server says new news is ready, the feed queries are fetched
- * again at once; new prices refetch the holdings (ADR 0022), new filings the filings. Returns whether
+ * again at once; new prices refetch the holdings (ADR 0022), new filings the filings, new Reddit posts the social view.
+ * Returns whether
  * the live stream is connected; while it is not, the pages' own 5-minute poll still runs.
  */
 export function useLiveNews(): boolean {
@@ -17,6 +18,7 @@ export function useLiveNews(): boolean {
         setLive,
         () => void client.invalidateQueries({ queryKey: ["holdings"] }),
         () => void client.invalidateQueries({ queryKey: ["filings"] }),
+        () => void client.invalidateQueries({ queryKey: ["social"] }),
       ),
     [client],
   );

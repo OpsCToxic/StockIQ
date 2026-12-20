@@ -1,11 +1,13 @@
-import type { HoldingRow } from "../api/types";
+import type { HoldingRow, SocialChip } from "../api/types";
 import { money, num, percent, price, signed, signedPercent } from "../lib/format";
-import { SINCE_LAST_CLOSE, lastCloseDetail } from "../lib/labels";
+import { SINCE_LAST_CLOSE, attentionWord, lastCloseDetail, leaningWord } from "../lib/labels";
 import { hashFor } from "../lib/route";
 
 interface Props {
   rows: HoldingRow[];
   cash: string;
+  /** Reddit chips by holding id (ADR 0024): shown only for holdings with enough posts. */
+  social?: Map<number, SocialChip>;
 }
 
 /**
@@ -13,7 +15,7 @@ interface Props {
  * that price, share of the portfolio, number of shares, what you paid per share and the gain
  * since. A row opens the holding on the Holdings page.
  */
-export function HoldingsTable({ rows, cash }: Props) {
+export function HoldingsTable({ rows, cash, social }: Props) {
   const anyCost = rows.some((h) => h.cost_basis != null);
   return (
     <table className="holdings-table">
@@ -55,6 +57,7 @@ export function HoldingsTable({ rows, cash }: Props) {
                 <a className="row-link" href={hashFor("holdings", { open: String(h.holding_id) })}>
                   <b>{h.ticker}</b> <span className="h-name">{h.name}</span>
                 </a>
+                <RedditChip chip={social?.get(h.holding_id)} />
               </th>
               <td className="num col-price">
                 {h.latest_price == null ? (
@@ -117,6 +120,24 @@ export function HoldingsTable({ rows, cash }: Props) {
         )}
       </tbody>
     </table>
+  );
+}
+
+/** A quiet line under a holding: the company it reaches that Reddit discusses most. */
+function RedditChip({ chip }: { chip: SocialChip | undefined }) {
+  if (!chip) return null;
+  const leaning = chip.tone_shown ? leaningWord(chip.tone) : null;
+  const parts = [`${chip.company}`, attentionWord(chip.ratio, chip.ratio == null ? 0 : 1), leaning]
+    .filter(Boolean)
+    .join(" · ");
+  const toneClass = chip.tone === "positive" ? "tone-positive" : chip.tone === "negative" ? "tone-negative" : "";
+  return (
+    <span
+      className={`social-chip ${chip.tone_shown ? toneClass : ""}`}
+      title={`${chip.posts} Reddit posts in the latest 24 hours of data. Tone is a model's reading, unverified, not a forecast.`}
+    >
+      Reddit: {parts}
+    </span>
   );
 }
 

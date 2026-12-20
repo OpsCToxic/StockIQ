@@ -135,3 +135,24 @@ export function lastCloseDetail(day: string, provisional = false): string {
     : "";
   return `Since the last close, ${named}${note}`;
 }
+
+/** How a company's Reddit attention compares with its own last 30 days (ADR 0024). */
+export function attentionWord(ratio: number | null | undefined, usual: number): string {
+  if (usual <= 0 || ratio == null) return "new: no posts in the 30 days before";
+  if (ratio >= 1.5) return `${ratio.toFixed(1)}× usual`;
+  if (ratio <= 0.67) return "quieter than usual";
+  return "about usual";
+}
+
+/** "mostly positive" for a tone that is shown, or null when there are too few labelled posts. */
+export function leaningWord(tone: string | null | undefined): string | null {
+  return tone ? `mostly ${TONE_WORDS[tone]?.toLowerCase() ?? tone}` : null;
+}
+
+/** When the Reddit data ends, in New York time: the archive runs behind Reddit. */
+export function dataThrough(at: string, now: Date = new Date()): string {
+  const t = new Date(at);
+  const thisWeek = now.getTime() - t.getTime() < 6 * 86_400_000;
+  const day = thisWeek ? nyWeekday.format(t) : nyMonthDay.format(t);
+  return `data through ${day} ${nyTime.format(t)} ET`.replace(/ /g, " ");
+}
