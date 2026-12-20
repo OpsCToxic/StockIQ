@@ -203,8 +203,11 @@ def test_a_written_explanation_comes_back_as_cited_sentences_and_is_then_read_fr
         lambda: SimpleNamespace(anthropic_api_key=SecretStr("k"), explanation_model_id=MODEL),
     )
     monkeypatch.setattr(api, "AnthropicExplainer", FakeExplainer)
+    fetched: list[list[int]] = []  # the 8-Ks whose text would be fetched; no network in tests
+    monkeypatch.setattr(api, "fetch_for_explanation", lambda conn, s, ids: fetched.append(ids) or 0)
     FakeExplainer.calls = 0
     written = c.post("/portfolio/attribution/explain", params={"date": LAST.isoformat()}).json()
+    assert len(fetched) == 1  # asked once, for the day being explained
     assert written["status"] == "ok" and FakeExplainer.calls == 1
     assert written["sentences"] == [
         {"text": "Test Co filed results after the close.", "citations": [1]},

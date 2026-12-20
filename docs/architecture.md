@@ -151,6 +151,7 @@ Graduation path: Kafka/Redpanda if event volume outgrows Redis Streams. Event sc
 - `document_sentiment(doc_id, entity_id, labeller, version, label, score, probability, scored_text, reasoning, hindsight, computed_at)` — tone of a news article toward one tagged company, per labeller (`finbert` for every tag, `massive` where Massive sent one); deleted with its tag; point-in-time reads exclude `hindsight` rows (ADR 0020)
 - `news_meta(doc_id, known_at, backfilled, vendor_tickers, keywords, vendor_sentiment, tagged_at, cluster_id, event_type, event_rule)` — what is specific to news (ADR 0015); `vendor_sentiment` is Massive's `insights` as sent
 - `filing(entity_id, accession, form, items, report_date, primary_document, url, known_at, doc_id)` — 10-K, 10-Q and 8-K lists from SEC submissions; `known_at` is the acceptance time
+- `filing_text(filing_id, filename, doc_type, text, known_at, doc_id)` — an 8-K's main document and EX-99 exhibits as plain text, fetched only for days being explained; `known_at` is the filing's acceptance
 - `price_bar(security_id, ticker, ts, o, h, l, c, v, vwap, source, known_at)` (hypertable; unadjusted; keyed with the ticker so share classes do not collide, ADR 0006)
 - `intraday_bar(security_id, ticker, ts, o, h, l, c, v, vwap, trades, source, known_at, doc_id)` (hypertable; one-minute bars for your holdings, 15 minutes delayed, ADR 0022; `known_at` is arrival, a correction moves it; display only, not read point-in-time yet)
 - `factor_return(factor, date, ret, source, known_at, doc_id)` (ret is a decimal fraction) · `factor_loading(security_id, ticker, factor, beta, stderr, n, r_squared, window_start, window_end, as_of)` (`const` is the intercept; `as_of` is when it was estimated)
@@ -180,6 +181,8 @@ holdings/edge changes. Output: exposure table + stacked bars.
 3. Roll up to the portfolio with look-through ETF weights.
 4. For the largest residuals, attach news/filings from the window (high-relevance `document_entity`), ranked by an LLM relevance check.
 5. LLM writes a 3-sentence explanation only from retrieved items, citing them.
+
+Factor lag (ADR 0023): days after the French library's newest one are split with ETF stand-in factors (VTI, IWM - SPY, VTV - VUG, MTUM - VTI), each calibrated on the published factor; betas are fitted on published days only, and a stand-in day is flagged with a dollar uncertainty. Filing text: for up to four 8-Ks on a day being explained, the item text and EX-99 press release are fetched from EDGAR when the explanation is written (`connectors/sec_filing_text`, `filing_text`) and given to the LLM as excerpts; 10-K and 10-Q text is not read. Explanations are paused by Cameron (2026-12-19, no summaries yet).
 
 ### Event timeline + typical trends
 - Timeline: `calendar_event` rows for holdings and fund constituents above a weight cutoff; macro applies to all.

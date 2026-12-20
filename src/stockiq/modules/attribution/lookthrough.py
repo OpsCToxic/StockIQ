@@ -29,12 +29,12 @@ from stockiq.modules.attribution.daily import (
     PARTS,
     AttributionData,
     Unattributable,
+    beta_history,
     decompose,
 )
 from stockiq.modules.attribution.loadings import (
     FACTORS,
     MIN_OBS,
-    WINDOW,
     choose_ticker,
     fit,
     load_price_series,
@@ -158,12 +158,14 @@ def attribute_day_lookthrough(data: LookThroughData, day: date) -> LookThroughDa
     previous = calendar[position - 1]
     factor_day = {k: float(base.factors.loc[day, k]) for k in FACTORS}
     rf = float(base.factors.loc[day, "RF"])
-    factor_frame = base.factors[list(FACTORS)]
+    if any(v != v for v in factor_day.values()):  # NaN: a stand-in day with no ETF price
+        return Unattributable(day, "no stand-in factor returns for that day (an ETF had no price)")
+    factor_frame = base.published[list(FACTORS)]  # betas come from published days only
     fits: dict[int, tuple[dict[str, float], bool] | None] = {}
 
     def loadings(company: CompanyData) -> tuple[dict[str, float], bool] | None:
         if company.entity_id not in fits:
-            history = company.excess[[d < day for d in company.excess.index]].tail(WINDOW)
+            history = beta_history(company.excess, day, base)
             fits[company.entity_id] = (
                 (fit(history, factor_frame)[1], True) if len(history) >= MIN_OBS else None
             )

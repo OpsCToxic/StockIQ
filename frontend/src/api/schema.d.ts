@@ -364,6 +364,14 @@ export interface components {
             newest_explainable_day: string;
             /** Pro Forma */
             pro_forma: boolean;
+            /** Estimated Factors */
+            estimated_factors: boolean;
+            /** Factors Published To */
+            factors_published_to: string | null;
+            /** Stand Ins */
+            stand_ins: components["schemas"]["StandInOut"][];
+            /** Factor Sd */
+            factor_sd: string | null;
             /**
              * Holdings Snapshot As Of
              * Format: date-time
@@ -478,6 +486,8 @@ export interface components {
             change: string;
             /** Specific */
             specific: string;
+            /** Estimated Factors */
+            estimated_factors: boolean;
         };
         /** DaysResponse */
         DaysResponse: {
@@ -1182,6 +1192,22 @@ export interface components {
             text: string;
             /** Citations */
             citations: number[];
+        };
+        /**
+         * StandInOut
+         * @description How one factor is estimated on days the library has not published (ADR 0023).
+         */
+        StandInOut: {
+            /** Factor */
+            factor: string;
+            /** Spread */
+            spread: string;
+            /** R Squared */
+            r_squared: string;
+            /** Residual Sd */
+            residual_sd: string;
+            /** N */
+            n: number;
         };
         /** StepOut */
         StepOut: {

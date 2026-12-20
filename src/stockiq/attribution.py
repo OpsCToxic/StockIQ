@@ -12,6 +12,9 @@ so this prints.
 import sys
 from datetime import UTC, date, datetime, timedelta
 
+import httpx
+
+from stockiq.connectors.sec_filing_text.connector import fetch_for_explanation
 from stockiq.core.config import get_settings
 from stockiq.core.db import get_engine
 from stockiq.core.llm import AnthropicExplainer, Explainer
@@ -25,7 +28,13 @@ from stockiq.modules.attribution.daily import (
     attribute_range,
     load_attribution_data,
 )
-from stockiq.modules.attribution.explain import MIN_EXPOSURE, describe, explain_day
+from stockiq.modules.attribution.explain import (
+    MIN_EXPOSURE,
+    day_window,
+    describe,
+    explain_day,
+    filing_ids,
+)
 from stockiq.modules.attribution.lookthrough import (
     LookThroughDay,
     attribute_day_lookthrough,
@@ -38,7 +47,13 @@ def money(x: float) -> str:
 
 
 def show_day(a: DayAttribution) -> None:
-    print(f"{a.day}: {money(a.change)} on ${a.start_value:,.2f}")
+    flag = "  [stand-in factors]" if a.estimated else ""
+    print(f"{a.day}: {money(a.change)} on ${a.start_value:,.2f}{flag}")
+    if a.factor_sd is not None:
+        print(
+            f"  (stand-ins: the factor and specific parts are each uncertain by about "
+            f"${a.factor_sd:,.2f}, one standard deviation)"
+        )
     for part in PARTS:
         print(f"  {part:<9} {money(a.dollars[part])}")
     for h in a.holdings:
@@ -79,7 +94,21 @@ def show_lookthrough(r: LookThroughDay) -> None:
 
 def banner(data: AttributionData, days: list[DayAttribution]) -> None:
     last = max(d.day for d in days) if days else None
-    print(f"Factors are known to {data.factors.index[-1]}; the newest explainable day is {last}.")
+    stand_ins = data.stand_ins
+    if stand_ins is None:
+        print(
+            f"Factors are known to {data.factors.index[-1]}; the newest explainable day is {last}."
+        )
+    else:
+        print(
+            f"Published factors end on {stand_ins.published_to}; later days, to {last}, use ETF "
+            "stand-ins (ADR 0023), calibrated on the published factors:"
+        )
+        for c in stand_ins.calibrations.values():
+            print(
+                f"  {c.factor:<7} ~ {c.spread:<11} in-sample R2 {c.r_squared:.2f}, typical daily "
+                f"error {c.residual_sd:.3%}, over {c.n} days"
+            )
     if any(d.pro_forma for d in days):
         print(
             f"PRO FORMA: days before the holdings snapshot ({data.snapshot_as_of:%Y-%m-%d}) are "
@@ -104,8 +133,19 @@ def explain_top(data: AttributionData, days: list[DayAttribution], count: int) -
         for d in top:
             rolled = attribute_day_lookthrough(lt_data, d.day)
             lt = rolled if isinstance(rolled, LookThroughDay) else None
+            if explainer is not None:  # the 8-Ks' text, fetched only for days being explained
+                ids = filing_ids(conn, companies, *day_window(data, d.day), data.report_as_of)
+                try:
+                    fetched = fetch_for_explanation(conn, settings, ids)
+                    if fetched:
+                        print(f"  ({d.day}: fetched {fetched} filing documents from EDGAR)")
+                except httpx.HTTPError as exc:
+                    print(f"  ({d.day}: could not fetch filing text, explaining without it: {exc})")
             result = explain_day(conn, data, d, companies, explainer, lt)
             print(f"\n{d.day}: specific {money(d.dollars['specific'])} of a {money(d.change)} day")
+            if result.status == "unavailable":
+                print(f"  Stopped: {result.reason}")
+                break  # every later call would fail the same way
             if result.text:
                 print(f"  [{result.status}{', cached' if result.cached else ''}] {result.text}")
             else:
@@ -115,7 +155,10 @@ def explain_top(data: AttributionData, days: list[DayAttribution], count: int) -
             if result.usage:
                 u = result.usage
                 print(f"    ({u.model}: {u.input_tokens} in, {u.output_tokens} out)")
-    print("\nDescribes what was filed, not why prices moved. Filing and article text is not read.")
+    print(
+        "\nDescribes what was filed, not why prices moved. Article text is never read; filing "
+        "text only as excerpts of 8-Ks."
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -158,7 +201,11 @@ def main(argv: list[str]) -> int:
     print(f"{len(days)} days. Specific moves are {share:.0%} of the size of all moves.")
     print("Days the factors explain least:")
     for d in sorted(days, key=lambda x: abs(x.dollars["specific"]), reverse=True)[:5]:
-        print(f"  {d.day}: specific {money(d.dollars['specific'])} of a {money(d.change)} day")
+        stand_in = f"  [stand-in factors, +/- ${d.factor_sd:,.0f}]" if d.factor_sd else ""
+        print(
+            f"  {d.day}: specific {money(d.dollars['specific'])} of a {money(d.change)} day"
+            f"{stand_in}"
+        )
     print("Past relationships, not predictions.")
     if count:
         explain_top(data, days, count)

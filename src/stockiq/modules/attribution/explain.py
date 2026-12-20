@@ -7,8 +7,12 @@ explanation is written by the LLM from those documents alone.
 
 Rules (invariant 8 and the llm-explanations skill):
 - The LLM sees only the retrieved documents. For a filing that is the form, the 8-K item labels and
-  the time; for a news story the headline, the provider's short summary, the publisher and the
-  time. It has not read filings or articles, and the prompt says so.
+  the time, plus, for up to MAX_TEXT_FILINGS 8-Ks, an excerpt of their text (the item text and the
+  press release, from `filing_text`, fetched by the caller beforehand: this module does not fetch).
+  For a news story it is the headline, the provider's short summary, the publisher and the time.
+  It has not read articles or the rest of a filing, and the prompt says so.
+- On a day whose factor returns are ETF stand-ins (ADR 0023) the prompt says the split is
+  approximate, with its uncertainty in dollars.
 - The documents are numbered 1, 2, 3... in the prompt, filings and news alike. The model cites those
   numbers. Every cited number must be one in the prompt, or the answer is rejected, not repaired.
   Database ids never reach the model, so the same documents always give the same prompt.
@@ -17,7 +21,7 @@ Rules (invariant 8 and the llm-explanations skill):
   the schema, the model or the filter and PROMPT_VERSION must change with it.
 - No predictions, no advice.
 
-The text of a filing or an article is not read.
+An article's text is never read; a filing's only as the excerpt above.
 """
 
 import hashlib
@@ -31,13 +35,13 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import Connection, text
 
 from stockiq.connectors.sec_filings.connector import ITEM_LABELS
-from stockiq.core.llm import Explainer, LlmRefused, LlmResult, LlmTruncated
+from stockiq.core.llm import Explainer, LlmRefused, LlmResult, LlmTruncated, LlmUnavailable
 from stockiq.graph.exposure import MaterialCompany as Company
 from stockiq.graph.exposure import look_through, material_companies
 from stockiq.modules.attribution.daily import AttributionData, DayAttribution
 from stockiq.modules.attribution.lookthrough import LookThroughDay
 
-PROMPT_VERSION = "1.3.0"
+PROMPT_VERSION = "1.4.0"
 NY = ZoneInfo("America/New_York")
 MIN_EXPOSURE = 0.01  # a company matters if it is at least this share of the portfolio
 MAX_FILINGS = 12
@@ -47,6 +51,10 @@ MAX_SUMMARY_CHARS = 300
 EXHIBITS_ONLY = {"9.01"}
 NEWS_MIN_CONFIDENCE = 0.9
 NEWS_MIN_RELEVANCE = 0.5
+MAX_TEXT_FILINGS = 4  # 8-Ks given an excerpt, the companies that matter most first
+MAX_EXCERPT_CHARS = 3000  # per filing
+MAX_ITEM_CHARS = 800  # of that, from the 8-K's own item text; the rest from its press release
+_ITEM = re.compile(r"\bItem\s+(\d+\.\d+)", re.IGNORECASE)
 
 SYSTEM_PROMPT = """You explain why a stock portfolio moved on one day in a way market factors \
 did not account for. You are given the numbers for that day and a numbered list of documents \
@@ -55,11 +63,15 @@ that became public between the previous close and that day's close: SEC filings 
 Rules:
 - Use only the numbered documents and the numbers you are given. Use no outside knowledge about \
 the companies or the market.
-- You have NOT read any filing or article. For a filing you know only its form, the 8-K item \
-labels, the company and the time the SEC accepted it. Never say what a filing announced or \
-contained. For a news story you know only the headline, the provider's short summary, the \
-publisher and the time. You may say what a headline reported, attributed to it ("a headline \
-reported ..."), and nothing beyond it.
+- For a filing you know its form, the 8-K item labels, the company and the time the SEC \
+accepted it. Some 8-Ks also come with an excerpt of their text (the item text and the press \
+release), marked as an excerpt: you may say what the excerpt says, attributed to the filing \
+("Tesla's 8-K said ..."), and nothing beyond it. For a filing without an excerpt, never say what \
+it announced or contained. You have not read any article: for a news story you know only the \
+headline, the provider's short summary, the publisher and the time. You may say what a headline \
+reported, attributed to it ("a headline reported ..."), and nothing beyond it.
+- The day's factor returns may be marked as estimates. Then the split between the factors and \
+the unexplained part is approximate: say "about" when quoting the unexplained part.
 - Write at most 3 sentences. Cite each document you rely on as [n] right after the claim, using \
 its number from the list.
 - If no listed document could plausibly relate to the move, set found_relevant to false and say \
@@ -98,6 +110,7 @@ class Evidence:
     summary: str = ""
     publisher: str = ""
     event_type: str = ""
+    excerpt: str = ""  # an 8-K's text, cut to MAX_EXCERPT_CHARS; empty when not fetched
 
 
 @dataclass(frozen=True)
@@ -129,6 +142,12 @@ def window_for(day: date, previous: date) -> tuple[datetime, datetime]:
     return start, end
 
 
+def day_window(data: AttributionData, day: date) -> tuple[datetime, datetime]:
+    """The window of an attributed day: from the previous trading day's close to its own."""
+    calendar = list(data.factors.index)
+    return window_for(day, calendar[calendar.index(day) - 1])
+
+
 def passes_filter(form: str, items: list[str]) -> bool:
     """Drop 8-Ks that only attach exhibits (item 9.01 alone); keep everything else."""
     return not (form.startswith("8-K") and items and set(items) <= EXHIBITS_ONLY)
@@ -158,12 +177,83 @@ def find_filings(
     kept = [r for r in rows if passes_filter(r.form, list(r.items))]
     # The companies that matter most to the portfolio come first when there are too many.
     kept.sort(key=lambda r: (-companies[r.entity_id].share, r.known_at, r.id))
+    kept = kept[:MAX_FILINGS]
+    with_text = [r.id for r in kept if r.form.startswith("8-K")][:MAX_TEXT_FILINGS]
+    texts = filing_texts(conn, with_text, report_as_of)
     return [
         Evidence(
-            f"filing:{r.id}", "filing", r.name, r.known_at, r.url, form=r.form, items=list(r.items)
+            f"filing:{r.id}",
+            "filing",
+            r.name,
+            r.known_at,
+            r.url,
+            form=r.form,
+            items=list(r.items),
+            excerpt=excerpt(texts.get(r.id, [])),
         )
-        for r in kept[:MAX_FILINGS]
+        for r in kept
     ]
+
+
+def filing_ids(
+    conn: Connection,
+    companies: dict[int, Company],
+    start: datetime,
+    end: datetime,
+    report_as_of: datetime,
+) -> list[int]:
+    """The 8-Ks an explanation of this window would excerpt: what a caller fetches text for."""
+    return [
+        int(e.ref.split(":")[1])
+        for e in find_filings(conn, companies, start, end, report_as_of)
+        if e.form.startswith("8-K")
+    ][:MAX_TEXT_FILINGS]
+
+
+def filing_texts(
+    conn: Connection, ids: list[int], report_as_of: datetime
+) -> dict[int, list[tuple[str, str]]]:
+    """(document type, text) of each filing's stored documents, main document first, known by
+    `report_as_of` (a filing's text is public from its acceptance)."""
+    if not ids:
+        return {}
+    rows = conn.execute(
+        text(
+            """
+            SELECT filing_id, doc_type, text FROM filing_text
+            WHERE filing_id = ANY(:ids) AND known_at <= :t
+            ORDER BY filing_id, doc_type LIKE 'EX-%', doc_type, filename
+            """
+        ),
+        {"ids": ids, "t": report_as_of},
+    ).all()
+    out: dict[int, list[tuple[str, str]]] = {}
+    for r in rows:
+        out.setdefault(int(r.filing_id), []).append((r.doc_type, r.text))
+    return out
+
+
+def item_text(body: str) -> str:
+    """An 8-K's own text from its first substantive item (not 9.01, the exhibit list) up to the
+    exhibit list or the signatures: the cover page and boilerplate are dropped."""
+    start = next((m.start() for m in _ITEM.finditer(body) if m.group(1) != "9.01"), None)
+    if start is None:
+        return ""
+    rest = body[start:]
+    stops = [rest.find(s) for s in ("Item 9.01", "ITEM 9.01", "SIGNATURE") if rest.find(s) > 0]
+    return rest[: min(stops)] if stops else rest
+
+
+def excerpt(documents: list[tuple[str, str]]) -> str:
+    """At most MAX_EXCERPT_CHARS: the 8-K's item text, then the start of its press release."""
+    if not documents:
+        return ""
+    main = " ".join(item_text(t) for kind, t in documents if not kind.startswith("EX-"))
+    exhibits = " ".join(t for kind, t in documents if kind.startswith("EX-99"))
+    joined = " ".join(main[:MAX_ITEM_CHARS].split())
+    if exhibits:
+        joined += " | Press release: " + " ".join(exhibits.split())
+    return joined.strip(" |")[:MAX_EXCERPT_CHARS]
 
 
 def find_news(
@@ -256,7 +346,8 @@ def describe(e: Evidence, n: int) -> str:
         )
     items = "; ".join(f"{i} {ITEM_LABELS.get(i, 'other')}" for i in e.items)
     suffix = f" - items: {items}" if items else ""
-    return f"[{n}] {e.company}: {e.form} accepted {when}{suffix}"
+    text_part = f'\n    Excerpt of its text: """{e.excerpt}"""' if e.excerpt else ""
+    return f"[{n}] {e.company}: {e.form} accepted {when}{suffix}{text_part}"
 
 
 def money(x: float) -> str:
@@ -287,6 +378,15 @@ def build_prompt(
         f"previous close.",
         f"Market factors (market, size, value, momentum, baseline) account for {money(explained)}; "
         f"the part they do not explain is {money(day.dollars['specific'])}.",
+        *(
+            [
+                "The factor returns for this day are estimates from ETFs (the factor library has "
+                "not published it yet), so that split is approximate: uncertain by about "
+                f"${day.factor_sd:,.2f}."
+            ]
+            if day.estimated and day.factor_sd is not None
+            else []
+        ),
         f"By holding: {holdings}.",
         *_lookthrough_lines(lookthrough),
         "",
@@ -394,9 +494,7 @@ def explain_day(
     """Explain one day. With `generate=False` (or no explainer) only a cached answer is returned:
     the LLM is never called, and a day with no cached answer is `not_generated`. `model` names
     the model whose cache to read when there is no explainer."""
-    calendar = list(data.factors.index)
-    previous = calendar[calendar.index(day.day) - 1]
-    start, end = window_for(day.day, previous)
+    start, end = day_window(data, day.day)
     evidence = find_evidence(conn, companies, start, end, data.report_as_of)
     if not evidence:
         return Explanation(
@@ -452,6 +550,11 @@ def explain_day(
         except LlmTruncated as exc:
             return Explanation(
                 day.day, "truncated", "", [], evidence, reason=str(exc),
+                cache_key=key, model=model_id, prompt_version=PROMPT_VERSION,
+            )  # fmt: skip
+        except LlmUnavailable as exc:
+            return Explanation(
+                day.day, "unavailable", "", [], evidence, reason=str(exc),
                 cache_key=key, model=model_id, prompt_version=PROMPT_VERSION,
             )  # fmt: skip
         raw, rejected = usage.text, ""

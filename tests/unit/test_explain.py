@@ -9,6 +9,7 @@ from stockiq.core.config import DEFAULT_EXPLANATION_MODEL, Settings
 from stockiq.core.llm import AnthropicExplainer, LlmRefused, LlmTruncated
 from stockiq.modules.attribution.daily import DayAttribution, HoldingAttribution
 from stockiq.modules.attribution.explain import (
+    MAX_EXCERPT_CHARS,
     MAX_SENTENCES,
     SCHEMA,
     SYSTEM_PROMPT,
@@ -16,6 +17,8 @@ from stockiq.modules.attribution.explain import (
     Evidence,
     build_prompt,
     describe,
+    excerpt,
+    item_text,
     passes_filter,
     validate,
     window_for,
@@ -158,8 +161,10 @@ def test_the_filing_description_names_the_item_labels() -> None:
     assert "9.01 Financial statements and exhibits" in describe(EVIDENCE, 1)
 
 
-def test_the_system_prompt_says_the_filings_were_not_read_and_forbids_predictions() -> None:
-    assert "have NOT read any filing or article" in SYSTEM_PROMPT
+def test_the_system_prompt_limits_filings_to_their_excerpts_and_forbids_predictions() -> None:
+    assert "For a filing without an excerpt, never say what" in SYSTEM_PROMPT
+    assert "You have not read any article" in SYSTEM_PROMPT
+    assert "nothing beyond it" in SYSTEM_PROMPT
     assert "No predictions and no advice" in SYSTEM_PROMPT
     assert "Do not use outside knowledge about what a fund holds" in SYSTEM_PROMPT
     assert SCHEMA["additionalProperties"] is False
@@ -302,3 +307,43 @@ def test_without_a_roll_up_the_prompt_has_no_company_lines() -> None:
 def test_the_system_prompt_ties_the_company_numbers_to_the_unexplained_part() -> None:
     assert "which company the unexplained part came through" in SYSTEM_PROMPT
     assert "fees, financing and cash, not news" in SYSTEM_PROMPT
+
+
+EIGHT_K = (
+    "UNITED STATES SECURITIES AND EXCHANGE COMMISSION Form 8-K ... Written communications "
+    "Item 2.02 Results of Operations and Financial Condition. On October 21, 2026, Tesla released "
+    "its financial results for the quarter, attached as Exhibit 99.1. "
+    "Item 9.01 Financial Statements and Exhibits. 99.1 Press release SIGNATURE Tesla, Inc."
+)
+PRESS = "Tesla reports third quarter revenue of $28.1 billion, up 12% year over year."
+
+
+def test_an_8k_excerpt_keeps_the_item_text_and_the_press_release_and_drops_boilerplate() -> None:
+    assert item_text(EIGHT_K).startswith("Item 2.02 Results of Operations")
+    assert "SIGNATURE" not in item_text(EIGHT_K) and "Form 8-K" not in item_text(EIGHT_K)
+    text = excerpt([("8-K", EIGHT_K), ("EX-99.1", PRESS)])
+    assert text.startswith("Item 2.02") and "Press release: Tesla reports third quarter" in text
+
+
+def test_an_excerpt_is_capped_and_empty_without_text() -> None:
+    assert len(excerpt([("8-K", EIGHT_K), ("EX-99.1", PRESS * 500)])) == MAX_EXCERPT_CHARS
+    assert excerpt([]) == ""
+
+
+def test_an_excerpt_is_quoted_in_the_prompt_as_an_excerpt() -> None:
+    e = Evidence(
+        "filing:1", "filing", "Tesla, Inc.", datetime(2026, 10, 21, 20, 41, tzinfo=UTC), "u",
+        form="8-K", items=["2.02"], excerpt="Tesla reports revenue of $28.1 billion",
+    )  # fmt: skip
+    assert 'Excerpt of its text: """Tesla reports revenue of $28.1 billion"""' in describe(e, 1)
+    assert "Excerpt" not in describe(EVIDENCE, 1)  # a filing without text is described as before
+
+
+def test_a_stand_in_day_says_the_split_is_approximate() -> None:
+    from dataclasses import replace
+
+    companies = {1: Company("Tesla, Inc.", 0.905, ("TSLL",))}
+    day = replace(make_day(), estimated=True, factor_sd=64.47)
+    prompt = build_prompt(day, [EVIDENCE], companies)
+    assert "estimates from ETFs" in prompt and "about $64.47" in prompt
+    assert "estimates from ETFs" not in build_prompt(make_day(), [EVIDENCE], companies)

@@ -12,8 +12,10 @@ splits and dividends must be known by then. The betas that explain a day are est
 days strictly before it, so the day cannot explain itself.
 
 Two limits, both reported, never hidden:
-- **Factor lag.** The factor library publishes with a lag, so the newest days cannot be attributed
-  yet (`Unattributable`).
+- **Factor lag.** The factor library publishes about a month late. Days after its newest one are
+  split with stand-in factor returns estimated from ETFs (ADR 0023, `standin.py`), marked
+  `estimated`; betas are still fitted on published days only. Without the stand-ins (ETF prices
+  missing) those days cannot be attributed (`Unattributable`).
 - **Pro forma.** There is one holdings snapshot, so any day before it is explained as if you held
   today's positions then (`pro_forma`). That is an exercise on your current portfolio, not a record
   of what you owned.
@@ -21,6 +23,7 @@ Two limits, both reported, never hidden:
 Not done: a sector factor, and the look-through roll-up (each fund is regressed as one security).
 """
 
+import math
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -38,6 +41,7 @@ from stockiq.modules.attribution.loadings import (
     load_price_series,
     total_returns,
 )
+from stockiq.modules.attribution.standin import StandIns, stand_in_factors
 
 PART_OF = {"Mkt-RF": "market", "SMB": "size", "HML": "value", "MOM": "momentum"}
 PARTS = ("market", "size", "value", "momentum", "baseline", "specific")
@@ -62,6 +66,24 @@ class AttributionData:
     factors: pd.DataFrame  # decimal fractions, one row per trading day, plus RF
     holdings: list[HoldingData]
     unpriced: list[str] = field(default_factory=list)  # held but no price history
+    stand_ins: StandIns | None = None  # ETF stand-ins for the days after the library's newest
+
+    @property
+    def estimated(self) -> frozenset[date]:
+        """Days whose factor returns are stand-ins, not published values."""
+        return frozenset(self.stand_ins.returns.index) if self.stand_ins else frozenset()
+
+    @property
+    def published(self) -> pd.DataFrame:
+        """The factor returns the library published: the only ones betas are fitted on."""
+        return self.factors.drop(index=list(self.estimated))
+
+
+def beta_history(excess: pd.Series, day: date, data: AttributionData) -> pd.Series:
+    """The excess returns that estimate the betas explaining `day`: the WINDOW published days
+    strictly before it. Stand-in days never feed a beta."""
+    estimated = data.estimated
+    return excess[[d < day and d not in estimated for d in excess.index]].tail(WINDOW)
 
 
 @dataclass(frozen=True)
@@ -84,6 +106,10 @@ class DayAttribution:
     holdings: list[HoldingAttribution]
     skipped: list[tuple[str, str]]  # (holding, why it could not be explained)
     pro_forma: bool
+    estimated: bool = False  # the factor returns that day are ETF stand-ins (ADR 0023)
+    # On a stand-in day: one standard deviation, in dollars, of the factor parts' error, from the
+    # stand-ins' calibration. That much may belong to the specific part instead, or the other way.
+    factor_sd: float | None = None
 
 
 @dataclass(frozen=True)
@@ -109,9 +135,11 @@ def decompose(
 def load_attribution_data(conn: Connection, report_as_of: datetime) -> AttributionData | None:
     """Everything attribution needs, read once, all known by `report_as_of`."""
     snap = live_snapshots(conn, report_as_of)
-    factors = load_factors(conn, report_as_of)
-    if not snap or factors.empty:
+    published = load_factors(conn, report_as_of)
+    if not snap or published.empty:
         return None
+    stand_ins = stand_in_factors(conn, report_as_of, published)
+    factors = pd.concat([published, stand_ins.returns]).sort_index() if stand_ins else published
     calendar = list(factors.index)
     cash = 0.0
     # The same security in two accounts is one holding: quantities are added up first.
@@ -150,7 +178,9 @@ def load_attribution_data(conn: Connection, report_as_of: datetime) -> Attributi
         excess = (returns - factors["RF"].reindex(returns.index)).dropna()
         holdings.append(HoldingData(security_id, name, ticker, qty, prices.closes, returns, excess))
     snapshot_as_of = max(snap.values())
-    return AttributionData(report_as_of, snapshot_as_of, cash, factors, holdings, unpriced)
+    return AttributionData(
+        report_as_of, snapshot_as_of, cash, factors, holdings, unpriced, stand_ins
+    )
 
 
 def attribute_day(data: AttributionData, day: date) -> DayAttribution | Unattributable:
@@ -165,7 +195,10 @@ def attribute_day(data: AttributionData, day: date) -> DayAttribution | Unattrib
     previous = calendar[position - 1]
     factor_day = {k: float(data.factors.loc[day, k]) for k in FACTORS}
     rf = float(data.factors.loc[day, "RF"])
+    if any(math.isnan(v) for v in factor_day.values()):
+        return Unattributable(day, "no stand-in factor returns for that day (an ETF had no price)")
 
+    exposure = dict.fromkeys(FACTORS, 0.0)  # dollars times beta, by factor
     total_dollars = dict.fromkeys(PARTS, 0.0)
     start_total = data.cash
     holdings: list[HoldingAttribution] = []
@@ -174,13 +207,15 @@ def attribute_day(data: AttributionData, day: date) -> DayAttribution | Unattrib
         if day not in h.returns.index or previous not in h.closes.index:
             skipped.append((h.name, "no price for the day or the day before"))
             continue
-        history = h.excess[[d < day for d in h.excess.index]].tail(WINDOW)
+        history = beta_history(h.excess, day, data)
         if len(history) < MIN_OBS:
             skipped.append((h.name, f"only {len(history)} earlier days of history"))
             continue
-        r_squared, betas, _ = fit(history, data.factors[list(FACTORS)])
+        r_squared, betas, _ = fit(history, data.published[list(FACTORS)])
         parts = decompose(float(h.returns[day]), rf, betas["const"], betas, factor_day)
         start_value = h.qty * float(h.closes[previous])
+        for k in FACTORS:
+            exposure[k] += start_value * betas[k]
         dollars = {k: start_value * v for k, v in parts.items()}
         for k, v in dollars.items():
             total_dollars[k] += v
@@ -206,7 +241,18 @@ def attribute_day(data: AttributionData, day: date) -> DayAttribution | Unattrib
         holdings=holdings,
         skipped=skipped,
         pro_forma=data.snapshot_as_of.date() > day,
+        estimated=day in data.estimated,
+        factor_sd=_factor_sd(data, day, exposure),
     )
+
+
+def _factor_sd(data: AttributionData, day: date, exposure: dict[str, float]) -> float | None:
+    """One standard deviation, in dollars, of the factor parts on a stand-in day: each factor's
+    stand-in error times the portfolio's dollar beta to it, the factors taken as independent."""
+    if data.stand_ins is None or day not in data.estimated:
+        return None
+    calibrations = data.stand_ins.calibrations
+    return math.sqrt(sum((exposure[k] * calibrations[k].residual_sd) ** 2 for k in FACTORS))
 
 
 def attribute_range(data: AttributionData, start: date, end: date) -> list[DayAttribution]:

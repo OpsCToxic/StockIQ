@@ -11,6 +11,7 @@ snapshot is built and reused for ten minutes. Read-only apart from the cache wri
 the API on localhost or behind Tailscale or an auth proxy.
 """
 
+import logging
 import threading
 import time
 from dataclasses import dataclass, field
@@ -18,12 +19,14 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import Connection
 
 from stockiq.api.portfolio import get_conn
 from stockiq.api.review import get_write_conn
+from stockiq.connectors.sec_filing_text.connector import fetch_for_explanation
 from stockiq.connectors.sec_filings.connector import ITEM_LABELS
 from stockiq.core.config import get_settings
 from stockiq.core.db import get_engine
@@ -42,7 +45,9 @@ from stockiq.modules.attribution.explain import (
     MIN_EXPOSURE,
     Evidence,
     Explanation,
+    day_window,
     explain_day,
+    filing_ids,
     split_sentences,
 )
 from stockiq.modules.attribution.loadings import WINDOW
@@ -56,6 +61,7 @@ from stockiq.modules.news.scoring import score_stories
 from stockiq.modules.news.sentiment import tones
 
 router = APIRouter()
+log = logging.getLogger("stockiq.api.attribution")
 
 PART_LABELS = {
     "market": "Market",
@@ -204,11 +210,27 @@ class ExplanationOut(BaseModel):
     cached: bool = False
 
 
+class StandInOut(BaseModel):
+    """How one factor is estimated on days the library has not published (ADR 0023)."""
+
+    factor: str
+    spread: str  # e.g. "IWM - SPY"
+    r_squared: Decimal  # in sample: how closely it tracked the published factor over n days
+    residual_sd: Decimal  # its typical daily error, as a decimal fraction
+    n: int  # days of that calibration
+
+
 class AttributionResponse(BaseModel):
     day: date
     report_as_of: datetime
     newest_explainable_day: date
     pro_forma: bool
+    estimated_factors: bool  # the factor returns that day are ETF stand-ins (ADR 0023)
+    factors_published_to: date | None  # the newest day the factor library covers
+    stand_ins: list[StandInOut]  # filled when estimated_factors
+    # On a stand-in day: one standard deviation, in dollars, of how much of the change may sit in
+    # the factor parts instead of the unexplained part, or the other way round.
+    factor_sd: Decimal | None
     holdings_snapshot_as_of: datetime
     window_days: int
     start_value: Decimal
@@ -226,6 +248,7 @@ class DayOut(BaseModel):
     day: date
     change: Decimal
     specific: Decimal
+    estimated_factors: bool
 
 
 class DaysResponse(BaseModel):
@@ -377,7 +400,12 @@ def attribution_days(
     return DaysResponse(
         newest_explainable_day=snapshot.days[-1].day if snapshot.days else date.min,
         days=[
-            DayOut(day=d.day, change=_d(d.change), specific=_d(d.dollars["specific"]))
+            DayOut(
+                day=d.day,
+                change=_d(d.change),
+                specific=_d(d.dollars["specific"]),
+                estimated_factors=d.estimated,
+            )
             for d in ranked
         ],
     )
@@ -407,6 +435,25 @@ def portfolio_attribution(
         report_as_of=snapshot.report_as_of,
         newest_explainable_day=snapshot.days[-1].day,
         pro_forma=chosen.pro_forma,
+        estimated_factors=chosen.estimated,
+        factors_published_to=(
+            snapshot.base.stand_ins.published_to
+            if snapshot.base.stand_ins
+            else snapshot.base.factors.index[-1]
+        ),
+        stand_ins=[
+            StandInOut(
+                factor=c.factor,
+                spread=c.spread,
+                r_squared=_d(c.r_squared),
+                residual_sd=_d(c.residual_sd),
+                n=c.n,
+            )
+            for c in snapshot.base.stand_ins.calibrations.values()
+        ]
+        if chosen.estimated and snapshot.base.stand_ins
+        else [],
+        factor_sd=_d(chosen.factor_sd) if chosen.factor_sd is not None else None,
         holdings_snapshot_as_of=snapshot.base.snapshot_as_of,
         window_days=WINDOW,
         start_value=_d(chosen.start_value),
@@ -466,6 +513,15 @@ def write_explanation(
     if not key.strip():
         raise HTTPException(503, "ANTHROPIC_API_KEY is not set, so no explanation can be written")
     chosen = _find_day(snapshot, day)
+    # The 8-Ks' text, fetched only now, for the day being explained. SEC being unreachable is not
+    # a reason to refuse: the explanation is written from the filing list alone.
+    ids = filing_ids(
+        conn, snapshot.companies, *day_window(snapshot.base, chosen.day), snapshot.report_as_of
+    )
+    try:
+        fetch_for_explanation(conn, settings, ids)
+    except httpx.HTTPError:
+        log.exception("could not fetch filing text for %s; explaining without it", chosen.day)
     result = explain_day(
         conn,
         snapshot.base,

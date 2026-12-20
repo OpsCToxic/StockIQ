@@ -28,6 +28,11 @@ class LlmTruncated(RuntimeError):
     """The answer hit max_tokens, so it cannot be trusted to be complete JSON."""
 
 
+class LlmUnavailable(RuntimeError):
+    """The call did not get an answer: a bad or revoked key, no permission, no connection, a rate
+    limit or a server error. Nothing was answered, so nothing is cached."""
+
+
 @dataclass(frozen=True)
 class LlmResult:
     text: str
@@ -51,15 +56,25 @@ class AnthropicExplainer:
         self._client = client or anthropic.Anthropic(api_key=api_key)
 
     def complete(self, system: str, user: str, schema: dict[str, Any]) -> LlmResult:
-        response = self._client.beta.messages.create(
-            model=self.model,
-            max_tokens=MAX_TOKENS,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-            messages=[{"role": "user", "content": user}],
-        )
+        try:
+            response = self._client.beta.messages.create(
+                model=self.model,
+                max_tokens=MAX_TOKENS,
+                betas=[FALLBACK_BETA],
+                fallbacks="default",
+                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                output_config={
+                    "effort": "low",
+                    "format": {"type": "json_schema", "schema": schema},
+                },
+                messages=[{"role": "user", "content": user}],
+            )
+        except anthropic.AuthenticationError:
+            raise LlmUnavailable(
+                "the Claude API key was rejected: check ANTHROPIC_API_KEY"
+            ) from None
+        except (anthropic.APIConnectionError, anthropic.APIStatusError) as exc:
+            raise LlmUnavailable(f"the Claude API did not answer: {exc}") from None
         if response.stop_reason == "refusal":
             raise LlmRefused(str(getattr(response, "stop_details", None)))
         if response.stop_reason == "max_tokens":

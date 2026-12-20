@@ -860,6 +860,40 @@
             "type": "boolean",
             "title": "Pro Forma"
           },
+          "estimated_factors": {
+            "type": "boolean",
+            "title": "Estimated Factors"
+          },
+          "factors_published_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factors Published To"
+          },
+          "stand_ins": {
+            "items": {
+              "$ref": "#/components/schemas/StandInOut"
+            },
+            "type": "array",
+            "title": "Stand Ins"
+          },
+          "factor_sd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor Sd"
+          },
           "holdings_snapshot_as_of": {
             "type": "string",
             "format": "date-time",
@@ -930,6 +964,10 @@
           "report_as_of",
           "newest_explainable_day",
           "pro_forma",
+          "estimated_factors",
+          "factors_published_to",
+          "stand_ins",
+          "factor_sd",
           "holdings_snapshot_as_of",
           "window_days",
           "start_value",
@@ -1201,13 +1239,18 @@
           "specific": {
             "type": "string",
             "title": "Specific"
+          },
+          "estimated_factors": {
+            "type": "boolean",
+            "title": "Estimated Factors"
           }
         },
         "type": "object",
         "required": [
           "day",
           "change",
-          "specific"
+          "specific",
+          "estimated_factors"
         ],
         "title": "DayOut"
       },
@@ -3298,6 +3341,40 @@
           "citations"
         ],
         "title": "SentenceOut"
+      },
+      "StandInOut": {
+        "properties": {
+          "factor": {
+            "type": "string",
+            "title": "Factor"
+          },
+          "spread": {
+            "type": "string",
+            "title": "Spread"
+          },
+          "r_squared": {
+            "type": "string",
+            "title": "R Squared"
+          },
+          "residual_sd": {
+            "type": "string",
+            "title": "Residual Sd"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor",
+          "spread",
+          "r_squared",
+          "residual_sd",
+          "n"
+        ],
+        "title": "StandInOut",
+        "description": "How one factor is estimated on days the library has not published (ADR 0023)."
       },
       "StepOut": {
         "properties": {
