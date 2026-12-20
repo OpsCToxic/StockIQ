@@ -1942,29 +1942,36 @@ main.wide {
       "social news"
       "filings news";
   }
-  /* The news card takes the height of the two cards beside it (at least most of a screen) instead
-     of growing with its list, and the list scrolls inside it. */
+}
+
+/* A screen big enough for one view (Cameron, 2026-12-20): Home fills exactly the window and the
+   page does not scroll. The portfolio sits top left; On Reddit and Filings Today share the rest of
+   the left column side by side; News Today runs the full height on the right. Each card scrolls
+   inside itself. Shorter or narrower windows keep the flowing layout above. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  main.wide {
+    padding-bottom: 16px;
+  }
+  .home.dashboard {
+    height: calc(100vh - 108px); /* the app bar, the gap under it, and the bottom padding */
+    grid-template-columns: minmax(0, 3.5fr) minmax(0, 3.5fr) minmax(0, 5fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "portfolio portfolio news"
+      "social filings news";
+    align-items: stretch;
+  }
+  .home-social,
+  .home-filings,
   .home-news {
-    align-self: stretch;
     display: flex;
     flex-direction: column;
-    contain: size;
-    min-height: min(82vh, 900px);
-  }
-  .home-news .feed-scroll {
-    flex: 1 1 auto;
     min-height: 0;
-    max-height: none;
+    overflow: hidden;
   }
-  /* Filings fill the rest of the left column, so both columns end level; its list scrolls too. */
-  .home-filings {
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    contain: size;
-    min-height: 220px;
-  }
-  .home-filings .feed-scroll {
+  .home-social .feed-scroll,
+  .home-filings .feed-scroll,
+  .home-news .feed-scroll {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
@@ -2110,8 +2117,3 @@ main.wide {
   margin-top: 3px;
 }
 
-@media (min-width: 1400px) {
-  .home-social .feed-scroll {
-    max-height: min(36vh, 380px);
-  }
-}
