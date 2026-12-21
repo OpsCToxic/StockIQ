@@ -1,8 +1,8 @@
 # 0002 — Add E*TRADE sign-on for holdings import
 
-- **Status:** Superseded 2026-11-08. Cameron dropped the E*TRADE API connector; positions come
-  from the CSV export (`connectors/etrade_csv`). Kept for the record; do not build the connector
-  unless he reopens it, and the read-only question below would need answering first.
+- **Status:** Superseded by [0017](0017-etrade-api-connector.md). Cameron dropped the E*TRADE API
+  connector on 2026-11-08 and reopened it the same day with a production key; ADR 0017 answers the
+  read-only and double-counting questions below. Kept for the record.
 - **Date:** 2026-11-02
 
 ## Context
@@ -47,4 +47,4 @@ export until a production key is approved.
 - Production key requirements and any cost for an individual are unconfirmed.
 - The transactions endpoint has not been reviewed.
 
-**Revisit if:** the daily login proves impractical, or StockIQ needs brokers beyond E*TRADE.
+**Revisit if:** the daily login proves impractical, or StockPad needs brokers beyond E*TRADE.

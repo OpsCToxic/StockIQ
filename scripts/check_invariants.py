@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Static checks for StockIQ's architecture invariants (see AGENTS.md).
+"""Static checks for StockPad's architecture invariants (see AGENTS.md).
 
 Usage:
     python scripts/check_invariants.py            # check all of src/
     python scripts/check_invariants.py FILE ...   # check specific files
 
 Rules:
-  INV-BOUNDARY  analytics modules (stockiq.modules.<x>) may not import another module,
+  INV-BOUNDARY  analytics modules (stockpad.modules.<x>) may not import another module,
                 the alerts service, or the API. They only write signals.
   INV-CONNECTOR connectors may not import modules, alerts, or api.
-  INV-DELIVERY  only stockiq.alerts may import stockiq.alerts.delivery.
+  INV-DELIVERY  only stockpad.alerts may import stockpad.alerts.delivery.
   INV-PIT       analytics modules may not read the wall clock (datetime.now, date.today,
                 time.time, utcnow). Take an explicit `as_of` / known-time argument instead.
   INV-SECRET    no hard-coded API keys or tokens.
@@ -80,7 +80,7 @@ def check_file(path: Path) -> list[str]:
             errors.append(f"{rel}:{i}: INV-SECRET hard-coded credential; read it from settings/env")
 
     mod = module_name(path)
-    if not mod or not mod.startswith("stockiq."):
+    if not mod or not mod.startswith("stockpad."):
         return errors
 
     try:
@@ -93,11 +93,11 @@ def check_file(path: Path) -> list[str]:
     own = ".".join(parts[:3]) if is_module else None
 
     for lineno, name in imported_names(tree, mod):
-        if not name.startswith("stockiq."):
+        if not name.startswith("stockpad."):
             continue
         if is_module:
             if (
-                name.startswith("stockiq.modules.")
+                name.startswith("stockpad.modules.")
                 and not name.startswith(own + ".")
                 and name != own
             ):
@@ -105,18 +105,18 @@ def check_file(path: Path) -> list[str]:
                     errors.append(
                         f"{rel}:{lineno}: INV-BOUNDARY {mod} imports another module ({name}); communicate via the signal table"
                     )
-            if name.startswith(("stockiq.alerts", "stockiq.api")) and not allowed(
+            if name.startswith(("stockpad.alerts", "stockpad.api")) and not allowed(
                 lines, lineno, "INV-BOUNDARY"
             ):
                 errors.append(
                     f"{rel}:{lineno}: INV-BOUNDARY {mod} imports {name}; modules write signals and never notify"
                 )
         if parts[1] == "connectors" and name.startswith(
-            ("stockiq.modules", "stockiq.alerts", "stockiq.api")
+            ("stockpad.modules", "stockpad.alerts", "stockpad.api")
         ):
             if not allowed(lines, lineno, "INV-CONNECTOR"):
                 errors.append(f"{rel}:{lineno}: INV-CONNECTOR connector imports {name}")
-        if name.startswith("stockiq.alerts.delivery") and parts[1] != "alerts":
+        if name.startswith("stockpad.alerts.delivery") and parts[1] != "alerts":
             if not allowed(lines, lineno, "INV-DELIVERY"):
                 errors.append(
                     f"{rel}:{lineno}: INV-DELIVERY only the alerts service may use delivery adapters"

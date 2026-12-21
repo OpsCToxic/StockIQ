@@ -1,7 +1,13 @@
+# Every service restarts with Docker (`unless-stopped`), so the stack, and the news worker once
+# started, come back after a reboot or a WSL restart as long as Docker Desktop starts at sign-in.
+# The project keeps its old name after the rename to StockPad: the volumes holding the database,
+# raw payloads and model cache are named after it (stockiq_db-data, ...).
+name: stockiq
 services:
   db:
     # TimescaleDB HA image ships Postgres 16 with timescaledb + pgvector
     image: timescale/timescaledb-ha:pg16
+    restart: unless-stopped
     # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB come from .env (see .env.example)
     env_file: .env
     ports: ["127.0.0.1:5432:5432"]
@@ -13,19 +19,202 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports: ["127.0.0.1:6379:6379"]
     volumes: [redis-data:/data]
 
   minio:
     image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
     command: server /data --console-address ":9001"
     # MINIO_ROOT_USER / MINIO_ROOT_PASSWORD come from .env (see .env.example)
     env_file: .env
     ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
     volumes: [minio-data:/data]
 
+  api:
+    build: .
+    restart: unless-stopped
+    # Only the variables the API needs are passed in, not the whole .env (which also holds API keys).
+    # ${VAR} is filled from .env; the host names point at the other containers.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    # No login on the API: published on localhost only. Use Tailscale or an auth proxy to expose it.
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # News worker (ADR 0018): Alpaca's stream plus polls of Alpaca and Massive, then tagging.
+  # Opt-in: `docker compose --profile workers up -d --build --no-deps news-worker`.
+  # Stop it before running the database tests; they truncate tables and deadlock with it.
+  # Built with the `nlp` extra so it labels sentiment after tagging (ADR 0020), on the NVIDIA GPU
+  # (Docker Desktop passes it through WSL2; torch's Linux wheel bundles CUDA 13, driver 580+).
+  # Without a GPU the service will not start: remove `deploy` and FinBERT runs on the CPU.
+  # FinBERT is downloaded once into the hf-cache volume.
+  news-worker:
+    build:
+      context: .
+      args:
+        UV_EXTRAS: "--extra nlp"
+    profiles: ["workers"]
+    volumes:
+      - hf-cache:/cache/hf
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: ["python", "-m", "stockpad.orchestration.news_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MASSIVE_API_KEY: ${MASSIVE_API_KEY}
+      ALPACA_API_KEY: ${ALPACA_API_KEY}
+      ALPACA_API_SECRET: ${ALPACA_API_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  # Filings worker (ADR 0021): polls EDGAR's latest-filings feed every 10 minutes and re-reads the
+  # 10-K, 10-Q and 8-K list of each company you hold (directly or through a fund) that filed; every
+  # company's list at start and daily. Opt-in like the news worker:
+  # `docker compose --profile workers up -d --build --no-deps filings-worker`.
+  # Stop it before running the database tests, like the news worker.
+  filings-worker:
+    build: .
+    profiles: ["workers"]
+    command: ["python", "-m", "stockpad.orchestration.filings_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      SEC_USER_AGENT: ${SEC_USER_AGENT}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  # Prices worker (ADR 0022): minute bars for your holdings from Alpaca's consolidated feed,
+  # 15 minutes delayed (free plan), streamed all day; Massive's daily closes each night. Opt-in:
+  # `docker compose --profile workers up -d --build --no-deps prices-worker`.
+  # Stop it before running the database tests, like the other workers.
+  prices-worker:
+    build: .
+    profiles: ["workers"]
+    command: ["python", "-m", "stockpad.orchestration.prices_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MASSIVE_API_KEY: ${MASSIVE_API_KEY}
+      ALPACA_API_KEY: ${ALPACA_API_KEY}
+      ALPACA_API_SECRET: ${ALPACA_API_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  # Social worker (ADR 0024): Reddit posts from the Arctic Shift archive every 15 minutes, tagged to
+  # companies and labelled by FinBERT on the GPU (the news worker's image settings, so the build is
+  # shared). Opt-in: `docker compose --profile workers up -d --build --no-deps social-worker`.
+  # Without a GPU, remove `deploy` and FinBERT runs on the CPU. Stop it before the database tests.
+  social-worker:
+    build:
+      context: .
+      args:
+        UV_EXTRAS: "--extra nlp"
+    profiles: ["workers"]
+    volumes:
+      - hf-cache:/cache/hf
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: ["python", "-m", "stockpad.orchestration.social_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  # Calendar worker (ADR 0025): the Fed, BLS, BEA and Census release schedules and Alpha Vantage's
+  # earnings calendar, twice a day. Opt-in like the others:
+  # `docker compose --profile workers up -d --build --no-deps calendar-worker`.
+  calendar-worker:
+    build: .
+    profiles: ["workers"]
+    command: ["python", "-m", "stockpad.orchestration.calendar_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      SEC_USER_AGENT: ${SEC_USER_AGENT}
+      ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
 volumes:
   db-data:
   redis-data:
   minio-data:
+  hf-cache:

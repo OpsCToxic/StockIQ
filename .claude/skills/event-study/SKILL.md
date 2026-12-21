@@ -1,6 +1,6 @@
 ---
 name: event-study
-description: Methodology and honesty rules for StockIQ event studies, typical-trend cards, and signal lead/lag tests (abnormal returns, windows, sample size, conditioning, wording). Use when building the timeline module or evaluating any signal's historical edge.
+description: Methodology and honesty rules for StockPad event studies, typical-trend cards, and signal lead/lag tests (abnormal returns, windows, sample size, conditioning, wording). Use when building the timeline module or evaluating any signal's historical edge.
 ---
 
 # Event studies and lead/lag tests

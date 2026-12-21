@@ -1,4 +1,4 @@
-# AGENTS.md — StockIQ
+# AGENTS.md — StockPad
 
 Instructions for any coding agent (Claude Code, Codex, Cursor, …) working in this repo.
 Claude-specific tooling lives in CLAUDE.md.
@@ -39,7 +39,9 @@ These are the rules that make the numbers trustworthy. Break one only if Cameron
    (AI, ALL, NOW, IT…) only count with a cashtag, company name, or finance context nearby.
 7. **Terms and secrets.** SEC requests send a descriptive User-Agent and stay ≤ 10 req/s.
    Reddit is non-commercial free tier. Store news summaries + links, not full articles. No HTML
-   scraping where terms forbid it. Brokerage scopes are read-only. Secrets live in `.env`
+   scraping where terms forbid it. Brokerage scopes are read-only; the one exception is E*TRADE,
+   whose key cannot be limited, so only `connectors/etrade/client.py` may use it and it may only
+   call its four read endpoints (ADR 0017, ADR 0028). Secrets live in `.env`
    (git-ignored) or a secrets manager — never in code, the DB in plaintext, or logs.
 8. **LLM cost control.** LLM calls run only on pre-filtered items, are cached by
    `document hash + prompt version`, and use prompt caching for repeated instructions.
@@ -54,7 +56,7 @@ Python; no Go.
 
 ## Layout
 ```
-src/stockiq/
+src/stockpad/
   core/        config, db session, logging, event bus, shared types
   connectors/  one package per source; shared rate limit/retry/cursor lib in connectors/base.py
   entities/    entity master, alias table, resolver, review queue
@@ -95,5 +97,5 @@ make gate PHASE=N  # run the phase gate checks listed in docs/roadmap.md
   Every analytics query that touches time has a test in `tests/pit/`.
 - Run `make lint test` (includes `scripts/check_invariants.py`) before saying work is done.
   Report failures honestly.
-- Open questions from the architecture (brokerage aggregator, dashboard
-  placement, 13F watchlist) are Cameron's calls — ask, don't decide.
+- Open questions from the architecture (brokerage aggregator, 13F watchlist) are Cameron's
+  calls — ask, don't decide. The dashboard is decided: a separate app in `frontend/` (ADR 0003).

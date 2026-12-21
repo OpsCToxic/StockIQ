@@ -1,6 +1,6 @@
 ---
 name: new-connector
-description: Contract, layout, and checklist for adding a StockIQ data-source connector (SEC, FINRA, market data, news, Reddit, StockTwits, HN, brokerage). Use whenever creating or substantially changing anything under src/stockiq/connectors/.
+description: Contract, layout, and checklist for adding a StockPad data-source connector (SEC, FINRA, market data, news, Reddit, StockTwits, HN, brokerage). Use whenever creating or substantially changing anything under src/stockpad/connectors/.
 ---
 
 # New connector
@@ -10,7 +10,7 @@ another module.
 
 ## Layout
 ```
-src/stockiq/connectors/<source>/
+src/stockpad/connectors/<source>/
   __init__.py
   client.py      # HTTP/API calls only; uses base.RateLimitedClient
   connector.py   # class <Source>Connector(BaseConnector)
@@ -39,7 +39,7 @@ keyed on the source's own ID → advance cursor → publish `source.<name>.inges
 - **Rate limits** via the per-source token bucket in `base.py`. SEC: descriptive User-Agent with
   contact email from settings, ≤ 10 req/s, use daily index files instead of crawling.
 - **Retries** with exponential backoff + jitter on 429/5xx; respect `Retry-After`.
-- **Secrets** from `stockiq.core.config.Settings`; add any new variable to `.env.example`.
+- **Secrets** from `stockpad.core.config.Settings`; add any new variable to `.env.example`.
 - **Terms.** Reddit is non-commercial free tier (100 QPM). News: store URL, headline, summary — not
   the full article. Market data: no redistribution. No prohibited HTML scraping.
 - **Entity mapping** is not the connector's job beyond attaching identifiers the source gives

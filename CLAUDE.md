@@ -1,4 +1,4 @@
-# CLAUDE.md — StockIQ
+# CLAUDE.md — StockPad
 
 @AGENTS.md
 
@@ -6,7 +6,7 @@
 The shared rules above apply. This section covers Claude-only tooling in `.claude/`.
 
 **Skills** — load before the matching work:
-- `new-connector`: anything under `src/stockiq/connectors/`
+- `new-connector`: anything under `src/stockpad/connectors/`
 - `entity-resolution`: resolver, entity tagging
 - `llm-explanations`: LLM explanations, relevance checks, classification
 - `point-in-time` + `event-study`: time series, backtests, event studies, lead/lag tests

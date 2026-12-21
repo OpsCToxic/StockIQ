@@ -24,12 +24,12 @@ Python for the backend (FastAPI), React for the frontend. Go is not adopted.
 ## Consequences
 - The frontend is React with TypeScript, with ECharts or D3 for charts. Generate the API client
   from FastAPI's OpenAPI spec so request and response types stay in sync.
-- The frontend lives outside `src/stockiq/` so the Python tooling (ruff, mypy, the invariant
+- The frontend lives outside `src/stockpad/` so the Python tooling (ruff, mypy, the invariant
   checker) does not touch it. Add a `frontend/` folder when the first page is built.
-- Whether the dashboard is a separate app or pages inside the trading platform is still Cameron's
-  call and is still open.
+- **Decided 2026-11-08 (Cameron): the dashboard is a separate app** in `frontend/`, not pages inside
+  the trading platform. The workflow-builder nodes in the trading platform still call the same API.
 - No frontend work starts before the roadmap reaches it. The first screen is the Exposure page
   (Phase 2).
 
 **Revisit if:** profiling shows a Python poller is too slow or too heavy, in which case move only
-that poller to Go (it only writes raw data and publishes events), or if StockIQ becomes multi-user.
+that poller to Go (it only writes raw data and publishes events), or if StockPad becomes multi-user.

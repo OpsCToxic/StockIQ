@@ -12,7 +12,7 @@ AUTOMATED: dict[int, list[list[str]]] = {
         [
             "python",
             "-m",
-            "stockiq.entities.eval",
+            "stockpad.entities.eval",
             "--source",
             "etf_holdings",
             "--min-precision",
@@ -20,7 +20,9 @@ AUTOMATED: dict[int, list[list[str]]] = {
         ]
     ],
     5: [["pytest", "-q", "tests/pit"]],
-    7: [["python", "-m", "stockiq.entities.eval", "--source", "social", "--min-precision", "0.90"]],
+    7: [
+        ["python", "-m", "stockpad.entities.eval", "--source", "social", "--min-precision", "0.90"]
+    ],
 }
 MANUAL: dict[int, list[str]] = {
     1: [

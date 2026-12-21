@@ -1,0 +1,6328 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "StockPad",
+    "description": "Personal portfolio intelligence: holdings, look-through exposure, attribution, news.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/portfolio/exposure": {
+      "get": {
+        "summary": "Portfolio Exposure",
+        "description": "`prices=latest` values each holding at shares x its latest price known by `as_of`, as Home\ndoes, so the two pages agree; `prices=broker` keeps the snapshot's own values (what the\nbroker statement says, for reconciling).",
+        "operationId": "portfolio_exposure_portfolio_exposure_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 15,
+              "title": "Top"
+            }
+          },
+          {
+            "name": "prices",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "latest",
+                "broker"
+              ],
+              "type": "string",
+              "default": "latest",
+              "title": "Prices"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/edges/{edge_id}/evidence": {
+      "get": {
+        "summary": "Edge Evidence",
+        "operationId": "edge_evidence_edges__edge_id__evidence_get",
+        "parameters": [
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Edge Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/attribution/days": {
+      "get": {
+        "summary": "Attribution Days",
+        "description": "The days the factors explain least: where an explanation is worth reading.",
+        "operationId": "attribution_days_portfolio_attribution_days_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaysResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/attribution": {
+      "get": {
+        "summary": "Portfolio Attribution",
+        "operationId": "portfolio_attribution_portfolio_attribution_get",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/attribution/explain": {
+      "post": {
+        "summary": "Write Explanation",
+        "description": "Write (or return the cached) explanation for one day.\n\nThe only endpoint that can call the LLM.",
+        "operationId": "write_explanation_portfolio_attribution_explain_post",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplanationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed": {
+      "get": {
+        "summary": "Feed",
+        "description": "News ranked by how much it could matter to your money, including what you hold through\nfunds and swaps. The score is a relative ranking, not dollars at risk.\n\nCompanies count from 1% of the portfolio. With `holding` (a ticker such as VOO), only the\ncompanies that holding reaches, from 0.1%, ranked by the exposure through it. `sort=newest`\norders by publication time instead of impact; the `limit` applies after sorting, so it keeps\nthe newest stories, not the top-ranked ones. `per_company` keeps at most that many stories per\ncompany (the first in the order), so one big holding cannot fill a \"top stories\" list.\n\nPaged by cursor: pass `next_cursor` back as `cursor` (with the same `sort` and `holding`) for\nthe next page. The cursor keeps the first page's window, `since` to `as_of`, so stories that\narrive meanwhile do not shift the pages; they appear on the first page when it is fetched\nagain. With a cursor, `since` is ignored. Under `sort=impact` a page fetched after the\nportfolio's prices refresh (every ten minutes) can repeat or skip a story whose score moved;\n`sort=newest` pages never do.",
+        "operationId": "feed_feed_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "holding",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Holding"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "impact",
+                "newest"
+              ],
+              "type": "string",
+              "default": "impact",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "per_company",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Per Company"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/filings": {
+      "get": {
+        "summary": "Filings",
+        "description": "10-K, 10-Q and 8-K filings of the companies behind your holdings, newest first.\n\n`company` narrows to one of the covered companies (an entity id from `companies`).",
+        "operationId": "filings_filings_get",
+        "parameters": [
+          {
+            "name": "holding",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Holding"
+            }
+          },
+          {
+            "name": "company",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company"
+            }
+          },
+          {
+            "name": "form",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "annual",
+                "quarterly",
+                "current"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Form"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilingsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/review": {
+      "get": {
+        "summary": "List Review",
+        "operationId": "list_review_review_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueueResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/review/search": {
+      "get": {
+        "summary": "Search Entities",
+        "operationId": "search_entities_review_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntityHit"
+                  },
+                  "title": "Response Search Entities Review Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/review/{queue_id}/accept": {
+      "post": {
+        "summary": "Accept Item",
+        "operationId": "accept_item_review__queue_id__accept_post",
+        "parameters": [
+          {
+            "name": "queue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Queue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/review/{queue_id}/reject": {
+      "post": {
+        "summary": "Reject Item",
+        "operationId": "reject_item_review__queue_id__reject_post",
+        "parameters": [
+          {
+            "name": "queue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Queue Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/holdings": {
+      "get": {
+        "summary": "Portfolio Holdings",
+        "operationId": "portfolio_holdings_portfolio_holdings_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/holdings": {
+      "post": {
+        "summary": "Import Holdings",
+        "operationId": "import_holdings_import_holdings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts": {
+      "get": {
+        "summary": "Accounts",
+        "description": "The accounts that count now, to pick which one an import belongs to.",
+        "operationId": "accounts_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountChoiceOut"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/{import_id}": {
+      "get": {
+        "summary": "Import Status",
+        "operationId": "import_status_import__import_id__get",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import": {
+      "get": {
+        "summary": "Latest Import",
+        "description": "The newest run, so the Import page can show progress after a reload.",
+        "operationId": "latest_import_import_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/JobOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Latest Import Import Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/import/{import_id}/rerun": {
+      "post": {
+        "summary": "Rerun Import",
+        "description": "Start the follow-up runs again (every step is idempotent).",
+        "operationId": "rerun_import_import__import_id__rerun_post",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feed/stream": {
+      "get": {
+        "summary": "Feed Stream",
+        "description": "Tells an open page when new news is ready, so it can fetch the feed again.",
+        "operationId": "feed_stream_feed_stream_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/upcoming": {
+      "get": {
+        "summary": "Portfolio Upcoming",
+        "operationId": "portfolio_upcoming_portfolio_upcoming_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 120,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpcomingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/social/trending": {
+      "get": {
+        "summary": "Social Trending",
+        "operationId": "social_trending_social_trending_get",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Window"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/social/posts": {
+      "get": {
+        "summary": "Social Posts",
+        "description": "Every Reddit post about one company in the latest week of data, newest first, a page at a\ntime (Cameron 2026-12-21: the sheet showed only the three top-scored). Ordered by time because\nscores are as first fetched; `tone` keeps one FinBERT label (unverified, not a forecast).",
+        "operationId": "social_posts_social_posts_get",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Company"
+            }
+          },
+          {
+            "name": "tone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "positive",
+                    "negative",
+                    "neutral"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tone"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/companies/{company_id}": {
+      "get": {
+        "summary": "Company",
+        "operationId": "company_companies__company_id__get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/market/tape": {
+      "get": {
+        "summary": "Market Tape",
+        "operationId": "market_tape_market_tape_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TapeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/market/movers": {
+      "get": {
+        "summary": "Market Movers",
+        "operationId": "market_movers_market_movers_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 25,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Window"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoversResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news/breaking": {
+      "get": {
+        "summary": "Breaking",
+        "description": "The newest stories about companies trading at least $50M a day, held or not; with\n`sector`, only that sector (one of the `sectors` the response lists).",
+        "operationId": "breaking_news_breaking_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sector"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BreakingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "summary": "Search",
+        "description": "Companies and funds by ticker or name: an exact ticker first, then tickers that start\nwith it, then names that contain it, then names that look like it; the most traded first\namong equals.",
+        "operationId": "search_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 8,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchHit"
+                  },
+                  "title": "Response Search Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/year": {
+      "get": {
+        "summary": "Portfolio Year",
+        "operationId": "portfolio_year_portfolio_year_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountChoiceOut": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "broker": {
+            "type": "string",
+            "title": "Broker"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "broker",
+          "name"
+        ],
+        "title": "AccountChoiceOut"
+      },
+      "AccountHoldingOut": {
+        "properties": {
+          "holding_id": {
+            "type": "integer",
+            "title": "Holding Id"
+          },
+          "qty": {
+            "type": "string",
+            "title": "Qty"
+          },
+          "latest_value": {
+            "type": "string",
+            "title": "Latest Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "price_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paid"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          },
+          "gain_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Share"
+          },
+          "latest_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding_id",
+          "qty",
+          "latest_value",
+          "share",
+          "cost_basis",
+          "price_paid",
+          "gain",
+          "gain_share",
+          "latest_change"
+        ],
+        "title": "AccountHoldingOut"
+      },
+      "AccountOut": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "broker": {
+            "type": "string",
+            "title": "Broker"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cash": {
+            "type": "string",
+            "title": "Cash"
+          },
+          "latest_value": {
+            "type": "string",
+            "title": "Latest Value"
+          },
+          "latest_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Change"
+          },
+          "latest_change_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Change Share"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          },
+          "gain_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Share"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/AccountHoldingOut"
+            },
+            "type": "array",
+            "title": "Holdings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "broker",
+          "name",
+          "cash",
+          "latest_value",
+          "latest_change",
+          "latest_change_share",
+          "cost_basis",
+          "gain",
+          "gain_share",
+          "holdings"
+        ],
+        "title": "AccountOut"
+      },
+      "AttributionResponse": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "report_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report As Of"
+          },
+          "newest_explainable_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Newest Explainable Day"
+          },
+          "pro_forma": {
+            "type": "boolean",
+            "title": "Pro Forma"
+          },
+          "estimated_factors": {
+            "type": "boolean",
+            "title": "Estimated Factors"
+          },
+          "factors_published_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factors Published To"
+          },
+          "stand_ins": {
+            "items": {
+              "$ref": "#/components/schemas/StandInOut"
+            },
+            "type": "array",
+            "title": "Stand Ins"
+          },
+          "factor_sd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor Sd"
+          },
+          "holdings_snapshot_as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Holdings Snapshot As Of"
+          },
+          "window_days": {
+            "type": "integer",
+            "title": "Window Days"
+          },
+          "start_value": {
+            "type": "string",
+            "title": "Start Value"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "change_share": {
+            "type": "string",
+            "title": "Change Share"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartOut"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingPartOut"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyPartOut"
+            },
+            "type": "array",
+            "title": "Companies"
+          },
+          "fund_difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fund Difference"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "report_as_of",
+          "newest_explainable_day",
+          "pro_forma",
+          "estimated_factors",
+          "factors_published_to",
+          "stand_ins",
+          "factor_sd",
+          "holdings_snapshot_as_of",
+          "window_days",
+          "start_value",
+          "change",
+          "change_share",
+          "parts",
+          "holdings",
+          "companies",
+          "fund_difference",
+          "skipped",
+          "explanation"
+        ],
+        "title": "AttributionResponse"
+      },
+      "BreakdownItemOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "your_value": {
+            "type": "string",
+            "title": "Your Value"
+          },
+          "fund_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fund Value"
+          },
+          "fund_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fund Share"
+          },
+          "notional": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notional"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "edge_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "your_value",
+          "fund_value",
+          "fund_share",
+          "notional",
+          "counterparty",
+          "direction",
+          "reference",
+          "edge_id"
+        ],
+        "title": "BreakdownItemOut",
+        "description": "One filed line inside a breakdown category: a money-market fund, a swap, a debt holding."
+      },
+      "BreakdownOut": {
+        "properties": {
+          "holding": {
+            "type": "string",
+            "title": "Holding"
+          },
+          "fund": {
+            "type": "string",
+            "title": "Fund"
+          },
+          "bucket": {
+            "type": "string",
+            "title": "Bucket"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "fund_share": {
+            "type": "string",
+            "title": "Fund Share"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding",
+          "fund",
+          "bucket",
+          "label",
+          "value",
+          "share",
+          "fund_share",
+          "lines",
+          "items"
+        ],
+        "title": "BreakdownOut",
+        "description": "One slice of a fund's non-company remainder, by the filing's own asset category."
+      },
+      "BreakingItemOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "industry": {
+            "type": "string",
+            "title": "Industry"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "your_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Your Share"
+          },
+          "your_via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Your Via"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToneOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "summary",
+          "publisher",
+          "url",
+          "known_at",
+          "company_id",
+          "company",
+          "ticker",
+          "sector",
+          "industry",
+          "event_type",
+          "your_share",
+          "your_via"
+        ],
+        "title": "BreakingItemOut"
+      },
+      "BreakingResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "sectors": {
+            "items": {
+              "$ref": "#/components/schemas/SectorOut"
+            },
+            "type": "array",
+            "title": "Sectors"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BreakingItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "since",
+          "sector",
+          "sectors",
+          "total",
+          "items"
+        ],
+        "title": "BreakingResponse"
+      },
+      "CandidateOut": {
+        "properties": {
+          "entity_id": {
+            "type": "integer",
+            "title": "Entity Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "score": {
+            "type": "string",
+            "title": "Score"
+          },
+          "via": {
+            "type": "string",
+            "title": "Via"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_id",
+          "name",
+          "score",
+          "via"
+        ],
+        "title": "CandidateOut"
+      },
+      "CompanyFilingOut": {
+        "properties": {
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "form_label": {
+            "type": "string",
+            "title": "Form Label"
+          },
+          "item_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Item Labels"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "form",
+          "form_label",
+          "item_labels",
+          "known_at",
+          "url"
+        ],
+        "title": "CompanyFilingOut"
+      },
+      "CompanyPartOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "exposure": {
+            "type": "string",
+            "title": "Exposure"
+          },
+          "day_return": {
+            "type": "string",
+            "title": "Day Return"
+          },
+          "total_dollars": {
+            "type": "string",
+            "title": "Total Dollars"
+          },
+          "specific_dollars": {
+            "type": "string",
+            "title": "Specific Dollars"
+          },
+          "has_loadings": {
+            "type": "boolean",
+            "title": "Has Loadings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ticker",
+          "exposure",
+          "day_return",
+          "total_dollars",
+          "specific_dollars",
+          "has_loadings"
+        ],
+        "title": "CompanyPartOut"
+      },
+      "CompanyResponse": {
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExposureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buzz": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buzz_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buzz Through"
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/NewsOut"
+            },
+            "type": "array",
+            "title": "News"
+          },
+          "filings": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyFilingOut"
+            },
+            "type": "array",
+            "title": "Filings"
+          },
+          "earnings": {
+            "items": {
+              "$ref": "#/components/schemas/EarningsOut"
+            },
+            "type": "array",
+            "title": "Earnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "ticker",
+          "kind",
+          "price",
+          "latest",
+          "exposure",
+          "buzz",
+          "buzz_through",
+          "news",
+          "filings",
+          "earnings"
+        ],
+        "title": "CompanyResponse"
+      },
+      "DayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "specific": {
+            "type": "string",
+            "title": "Specific"
+          },
+          "estimated_factors": {
+            "type": "boolean",
+            "title": "Estimated Factors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "change",
+          "specific",
+          "estimated_factors"
+        ],
+        "title": "DayOut"
+      },
+      "DaysResponse": {
+        "properties": {
+          "newest_explainable_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Newest Explainable Day"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "newest_explainable_day",
+          "days"
+        ],
+        "title": "DaysResponse"
+      },
+      "Decision": {
+        "properties": {
+          "entity_id": {
+            "type": "integer",
+            "title": "Entity Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_id"
+        ],
+        "title": "Decision"
+      },
+      "DocumentOut": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "item_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Item Labels",
+            "default": []
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher",
+            "default": ""
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "kind",
+          "company",
+          "known_at",
+          "url"
+        ],
+        "title": "DocumentOut"
+      },
+      "EarningsOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "eps_estimate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eps Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "time",
+          "eps_estimate"
+        ],
+        "title": "EarningsOut"
+      },
+      "EntityHit": {
+        "properties": {
+          "entity_id": {
+            "type": "integer",
+            "title": "Entity Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cik": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cik"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_id",
+          "name",
+          "cik",
+          "similarity"
+        ],
+        "title": "EntityHit"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "doc_id": {
+            "type": "integer",
+            "title": "Doc Id"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "span_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Span Text"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "section",
+          "span_text",
+          "url",
+          "source",
+          "published_at"
+        ],
+        "title": "EvidenceOut"
+      },
+      "EvidenceResponse": {
+        "properties": {
+          "edge_id": {
+            "type": "integer",
+            "title": "Edge Id"
+          },
+          "edge_type": {
+            "type": "string",
+            "title": "Edge Type"
+          },
+          "from_entity": {
+            "type": "string",
+            "title": "From Entity"
+          },
+          "to_entity": {
+            "type": "string",
+            "title": "To Entity"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "edge_type",
+          "from_entity",
+          "to_entity",
+          "weight",
+          "confidence",
+          "known_at",
+          "total",
+          "evidence"
+        ],
+        "title": "EvidenceResponse"
+      },
+      "ExplanationOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceOut"
+            },
+            "type": "array",
+            "title": "Sentences",
+            "default": []
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentOut"
+            },
+            "type": "array",
+            "title": "Documents",
+            "default": []
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "default": ""
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version",
+            "default": ""
+          },
+          "cache_key": {
+            "type": "string",
+            "title": "Cache Key",
+            "default": ""
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "ExplanationOut"
+      },
+      "ExposureBarOut": {
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "funded": {
+            "type": "string",
+            "title": "Funded"
+          },
+          "swap": {
+            "type": "string",
+            "title": "Swap"
+          },
+          "funded_share": {
+            "type": "string",
+            "title": "Funded Share"
+          },
+          "swap_share": {
+            "type": "string",
+            "title": "Swap Share"
+          },
+          "total_share": {
+            "type": "string",
+            "title": "Total Share"
+          },
+          "swap_edge_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swap Edge Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "funded",
+          "swap",
+          "funded_share",
+          "swap_share",
+          "total_share"
+        ],
+        "title": "ExposureBarOut"
+      },
+      "ExposureOut": {
+        "properties": {
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "direct": {
+            "type": "boolean",
+            "title": "Direct"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/PathOut"
+            },
+            "type": "array",
+            "title": "Paths"
+          }
+        },
+        "type": "object",
+        "required": [
+          "share",
+          "direct",
+          "paths"
+        ],
+        "title": "ExposureOut"
+      },
+      "ExposureResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "snapshot_as_of": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "object",
+            "title": "Snapshot As Of"
+          },
+          "prices": {
+            "type": "string",
+            "title": "Prices",
+            "default": "broker"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "cash": {
+            "type": "string",
+            "title": "Cash"
+          },
+          "reconciles": {
+            "type": "boolean",
+            "title": "Reconciles"
+          },
+          "covered_fraction": {
+            "type": "string",
+            "title": "Covered Fraction"
+          },
+          "provisional_value": {
+            "type": "string",
+            "title": "Provisional Value"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Companies"
+          },
+          "economic_companies": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Economic Companies"
+          },
+          "industries": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Industries"
+          },
+          "divisions": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Divisions"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "not_looked_through": {
+            "items": {
+              "$ref": "#/components/schemas/NotLookedThroughOut"
+            },
+            "type": "array",
+            "title": "Not Looked Through"
+          },
+          "breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/BreakdownOut"
+            },
+            "type": "array",
+            "title": "Breakdown"
+          },
+          "fund_report_dates": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Fund Report Dates"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingOut"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "exposure": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureBarOut"
+            },
+            "type": "array",
+            "title": "Exposure"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/FlagOut"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "herfindahl": {
+            "items": {
+              "$ref": "#/components/schemas/HerfindahlOut"
+            },
+            "type": "array",
+            "title": "Herfindahl"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caveats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "snapshot_as_of",
+          "total_value",
+          "cash",
+          "reconciles",
+          "covered_fraction",
+          "provisional_value",
+          "companies",
+          "economic_companies",
+          "industries",
+          "divisions",
+          "countries",
+          "not_looked_through",
+          "breakdown",
+          "fund_report_dates",
+          "holdings",
+          "exposure",
+          "flags",
+          "herfindahl",
+          "caveats"
+        ],
+        "title": "ExposureResponse"
+      },
+      "FeedItemOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "company_share": {
+            "type": "string",
+            "title": "Company Share"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Via"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "impact": {
+            "type": "number",
+            "title": "Impact"
+          },
+          "exposure_dollars": {
+            "type": "number",
+            "title": "Exposure Dollars"
+          },
+          "severity": {
+            "type": "number",
+            "title": "Severity"
+          },
+          "novelty": {
+            "type": "number",
+            "title": "Novelty"
+          },
+          "credibility": {
+            "type": "number",
+            "title": "Credibility"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToneOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "summary",
+          "publisher",
+          "url",
+          "known_at",
+          "company_id",
+          "company",
+          "company_share",
+          "via",
+          "event_type",
+          "why",
+          "impact",
+          "exposure_dollars",
+          "severity",
+          "novelty",
+          "credibility"
+        ],
+        "title": "FeedItemOut"
+      },
+      "FeedResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "holding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding"
+          },
+          "holdings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "sort": {
+            "type": "string",
+            "title": "Sort"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeedItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "since",
+          "holding",
+          "holdings",
+          "sort",
+          "total",
+          "items"
+        ],
+        "title": "FeedResponse"
+      },
+      "FilingCompanyOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Via"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "share",
+          "via"
+        ],
+        "title": "FilingCompanyOut"
+      },
+      "FilingOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "company": {
+            "type": "string",
+            "title": "Company"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "form_label": {
+            "type": "string",
+            "title": "Form Label"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "item_labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Item Labels"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "company",
+          "form",
+          "form_label",
+          "items",
+          "item_labels",
+          "report_date",
+          "known_at",
+          "url"
+        ],
+        "title": "FilingOut"
+      },
+      "FilingsResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "holding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding"
+          },
+          "holdings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "form": {
+            "type": "string",
+            "title": "Form"
+          },
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/FilingCompanyOut"
+            },
+            "type": "array",
+            "title": "Companies"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FilingOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "since",
+          "holding",
+          "holdings",
+          "form",
+          "companies",
+          "total",
+          "items"
+        ],
+        "title": "FilingsResponse"
+      },
+      "FlagOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "threshold": {
+            "type": "string",
+            "title": "Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "basis",
+          "name",
+          "value",
+          "share",
+          "threshold"
+        ],
+        "title": "FlagOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HerfindahlOut": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "hhi": {
+            "type": "string",
+            "title": "Hhi"
+          },
+          "effective_n": {
+            "type": "string",
+            "title": "Effective N"
+          },
+          "companies": {
+            "type": "integer",
+            "title": "Companies"
+          },
+          "covered_fraction": {
+            "type": "string",
+            "title": "Covered Fraction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "hhi",
+          "effective_n",
+          "companies",
+          "covered_fraction"
+        ],
+        "title": "HerfindahlOut"
+      },
+      "HoldingOut": {
+        "properties": {
+          "holding_id": {
+            "type": "integer",
+            "title": "Holding Id"
+          },
+          "holding": {
+            "type": "string",
+            "title": "Holding"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "report_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report As Of"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentOut"
+            },
+            "type": "array",
+            "title": "Segments"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "price_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paid"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          },
+          "gain_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding_id",
+          "holding",
+          "name",
+          "value",
+          "share",
+          "report_as_of",
+          "segments"
+        ],
+        "title": "HoldingOut"
+      },
+      "HoldingPartOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "start_value": {
+            "type": "string",
+            "title": "Start Value"
+          },
+          "day_return": {
+            "type": "string",
+            "title": "Day Return"
+          },
+          "specific_dollars": {
+            "type": "string",
+            "title": "Specific Dollars"
+          },
+          "betas_from_days": {
+            "type": "integer",
+            "title": "Betas From Days"
+          },
+          "r_squared": {
+            "type": "string",
+            "title": "R Squared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ticker",
+          "start_value",
+          "day_return",
+          "specific_dollars",
+          "betas_from_days",
+          "r_squared"
+        ],
+        "title": "HoldingPartOut"
+      },
+      "HoldingRowOut": {
+        "properties": {
+          "holding_id": {
+            "type": "integer",
+            "title": "Holding Id"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "qty": {
+            "type": "string",
+            "title": "Qty"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "price_paid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Paid"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          },
+          "gain_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Share"
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date"
+          },
+          "last_close": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Close"
+          },
+          "prev_close": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Close"
+          },
+          "day_return": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Return"
+          },
+          "day_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change"
+          },
+          "companies": {
+            "type": "integer",
+            "title": "Companies"
+          },
+          "top_company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Company"
+          },
+          "top_company_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Company Share"
+          },
+          "has_swaps": {
+            "type": "boolean",
+            "title": "Has Swaps"
+          },
+          "report_as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report As Of"
+          },
+          "latest_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Price"
+          },
+          "latest_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest At"
+          },
+          "latest_delayed": {
+            "type": "boolean",
+            "title": "Latest Delayed"
+          },
+          "latest_value": {
+            "type": "string",
+            "title": "Latest Value"
+          },
+          "latest_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Change"
+          },
+          "latest_return": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Return"
+          },
+          "latest_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Since"
+          },
+          "latest_since_provisional": {
+            "type": "boolean",
+            "title": "Latest Since Provisional"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding_id",
+          "ticker",
+          "name",
+          "kind",
+          "qty",
+          "value",
+          "share",
+          "cost_basis",
+          "price_paid",
+          "gain",
+          "gain_share",
+          "price_date",
+          "last_close",
+          "prev_close",
+          "day_return",
+          "day_change",
+          "companies",
+          "top_company",
+          "top_company_share",
+          "has_swaps",
+          "report_as_of",
+          "latest_price",
+          "latest_at",
+          "latest_delayed",
+          "latest_value",
+          "latest_change",
+          "latest_return",
+          "latest_since",
+          "latest_since_provisional"
+        ],
+        "title": "HoldingRowOut"
+      },
+      "HoldingsResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "snapshot_as_of": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "object",
+            "title": "Snapshot As Of"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "cash": {
+            "type": "string",
+            "title": "Cash"
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date"
+          },
+          "day_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change"
+          },
+          "day_change_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change Share"
+          },
+          "priced": {
+            "type": "integer",
+            "title": "Priced"
+          },
+          "unpriced": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unpriced"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          },
+          "gain_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Share"
+          },
+          "uncosted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uncosted"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingRowOut"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/FlagOut"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "herfindahl": {
+            "items": {
+              "$ref": "#/components/schemas/HerfindahlOut"
+            },
+            "type": "array",
+            "title": "Herfindahl"
+          },
+          "covered_fraction": {
+            "type": "string",
+            "title": "Covered Fraction"
+          },
+          "fund_report_dates": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Fund Report Dates"
+          },
+          "latest_value": {
+            "type": "string",
+            "title": "Latest Value"
+          },
+          "latest_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest At"
+          },
+          "latest_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Change"
+          },
+          "latest_change_share": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Change Share"
+          },
+          "latest_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Since"
+          },
+          "latest_delayed_minutes": {
+            "type": "integer",
+            "title": "Latest Delayed Minutes"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOut"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "snapshot_as_of",
+          "total_value",
+          "cash",
+          "price_date",
+          "day_change",
+          "day_change_share",
+          "priced",
+          "unpriced",
+          "cost_basis",
+          "gain",
+          "gain_share",
+          "uncosted",
+          "holdings",
+          "flags",
+          "herfindahl",
+          "covered_fraction",
+          "fund_report_dates",
+          "latest_value",
+          "latest_at",
+          "latest_change",
+          "latest_change_share",
+          "latest_since",
+          "latest_delayed_minutes",
+          "accounts"
+        ],
+        "title": "HoldingsResponse"
+      },
+      "ImportRequest": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "etrade_csv",
+              "rows",
+              "etrade_gains"
+            ],
+            "title": "Format"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000000,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "tax_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Year"
+          },
+          "run_pipeline": {
+            "type": "boolean",
+            "title": "Run Pipeline",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "content"
+        ],
+        "title": "ImportRequest"
+      },
+      "ImportResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "imported",
+              "unresolved",
+              "invalid"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "import_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Id"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "positions": {
+            "type": "integer",
+            "title": "Positions",
+            "default": 0
+          },
+          "cash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash"
+          },
+          "total_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Value"
+          },
+          "priced_from_closes": {
+            "additionalProperties": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "type": "object",
+            "title": "Priced From Closes",
+            "default": {}
+          },
+          "unresolved": {
+            "items": {
+              "$ref": "#/components/schemas/UnresolvedOut"
+            },
+            "type": "array",
+            "title": "Unresolved",
+            "default": []
+          },
+          "pipeline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "realized_lots": {
+            "type": "integer",
+            "title": "Realized Lots",
+            "default": 0
+          },
+          "realized_gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Gain"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "message"
+        ],
+        "title": "ImportResponse"
+      },
+      "JobOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "started_at",
+          "finished_at",
+          "steps"
+        ],
+        "title": "JobOut"
+      },
+      "LatestOut": {
+        "properties": {
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "change_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Return"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional"
+          },
+          "delayed_minutes": {
+            "type": "integer",
+            "title": "Delayed Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price",
+          "at",
+          "change_return",
+          "since",
+          "provisional",
+          "delayed_minutes"
+        ],
+        "title": "LatestOut",
+        "description": "A minute bar newer than the newest daily close: the price Home and the tape show."
+      },
+      "Line": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "share"
+        ],
+        "title": "Line"
+      },
+      "MoverOut": {
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "close": {
+            "type": "string",
+            "title": "Close"
+          },
+          "prev_close": {
+            "type": "string",
+            "title": "Prev Close"
+          },
+          "change_return": {
+            "type": "string",
+            "title": "Change Return"
+          },
+          "dollar_volume": {
+            "type": "string",
+            "title": "Dollar Volume"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "headline_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "ticker",
+          "name",
+          "close",
+          "prev_close",
+          "change_return",
+          "dollar_volume"
+        ],
+        "title": "MoverOut"
+      },
+      "MoversResponse": {
+        "properties": {
+          "window": {
+            "type": "string",
+            "title": "Window"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session"
+          },
+          "prev_session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Session"
+          },
+          "min_price": {
+            "type": "string",
+            "title": "Min Price"
+          },
+          "min_dollar_volume": {
+            "type": "string",
+            "title": "Min Dollar Volume"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/MoverOut"
+            },
+            "type": "array",
+            "title": "Winners"
+          },
+          "losers": {
+            "items": {
+              "$ref": "#/components/schemas/MoverOut"
+            },
+            "type": "array",
+            "title": "Losers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window",
+          "session",
+          "prev_session",
+          "min_price",
+          "min_dollar_volume",
+          "considered",
+          "winners",
+          "losers"
+        ],
+        "title": "MoversResponse"
+      },
+      "NewsOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "known_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Known At"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "url",
+          "publisher",
+          "known_at",
+          "event_type",
+          "tone"
+        ],
+        "title": "NewsOut"
+      },
+      "NotLookedThroughOut": {
+        "properties": {
+          "holding": {
+            "type": "string",
+            "title": "Holding"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding",
+          "label",
+          "value",
+          "share",
+          "reason"
+        ],
+        "title": "NotLookedThroughOut"
+      },
+      "OtherTypeOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "count",
+          "amount"
+        ],
+        "title": "OtherTypeOut"
+      },
+      "PartOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "dollars": {
+            "type": "string",
+            "title": "Dollars"
+          },
+          "share_of_portfolio": {
+            "type": "string",
+            "title": "Share Of Portfolio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "dollars",
+          "share_of_portfolio"
+        ],
+        "title": "PartOut"
+      },
+      "PathOut": {
+        "properties": {
+          "holding": {
+            "type": "string",
+            "title": "Holding"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holding",
+          "share",
+          "kind"
+        ],
+        "title": "PathOut"
+      },
+      "PostsResponse": {
+        "properties": {
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "tone": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tone"
+          },
+          "posts": {
+            "items": {
+              "$ref": "#/components/schemas/SocialPostOut"
+            },
+            "type": "array",
+            "title": "Posts"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_through",
+          "total",
+          "tone",
+          "posts",
+          "next_cursor"
+        ],
+        "title": "PostsResponse"
+      },
+      "PriceOut": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          },
+          "day_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Return"
+          },
+          "closes": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Closes"
+          },
+          "closes_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Closes From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "date",
+          "close",
+          "day_return",
+          "closes",
+          "closes_from"
+        ],
+        "title": "PriceOut",
+        "description": "The newest daily close known and the change from the one before (display only)."
+      },
+      "RealizedOut": {
+        "properties": {
+          "gain": {
+            "type": "string",
+            "title": "Gain"
+          },
+          "short_term": {
+            "type": "string",
+            "title": "Short Term"
+          },
+          "long_term": {
+            "type": "string",
+            "title": "Long Term"
+          },
+          "unknown_term": {
+            "type": "string",
+            "title": "Unknown Term"
+          },
+          "proceeds": {
+            "type": "string",
+            "title": "Proceeds"
+          },
+          "cost_basis": {
+            "type": "string",
+            "title": "Cost Basis"
+          },
+          "lots": {
+            "type": "integer",
+            "title": "Lots"
+          },
+          "imported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Imported At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gain",
+          "short_term",
+          "long_term",
+          "unknown_term",
+          "proceeds",
+          "cost_basis",
+          "lots",
+          "imported_at"
+        ],
+        "title": "RealizedOut"
+      },
+      "ReviewItemOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source_ref": {
+            "type": "string",
+            "title": "Source Ref"
+          },
+          "mention": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mention"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "proposed_entity_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Entity Id"
+          },
+          "proposed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_ref",
+          "mention",
+          "method",
+          "confidence",
+          "proposed_entity_id",
+          "proposed",
+          "candidates"
+        ],
+        "title": "ReviewItemOut"
+      },
+      "ReviewQueueResponse": {
+        "properties": {
+          "pending_total": {
+            "type": "integer",
+            "title": "Pending Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending_total",
+          "items"
+        ],
+        "title": "ReviewQueueResponse"
+      },
+      "SearchHit": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "yours": {
+            "type": "boolean",
+            "title": "Yours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "ticker",
+          "kind",
+          "yours"
+        ],
+        "title": "SearchHit"
+      },
+      "SectorOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "SectorOut"
+      },
+      "SegmentOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "cash",
+              "swap_owed",
+              "unmatched",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          },
+          "edge_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Id"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "label",
+          "value",
+          "share"
+        ],
+        "title": "SegmentOut"
+      },
+      "SentenceOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "citations": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Citations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "citations"
+        ],
+        "title": "SentenceOut"
+      },
+      "SocialPostOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subreddit": {
+            "type": "string",
+            "title": "Subreddit"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "subreddit",
+          "url",
+          "score",
+          "created_at",
+          "tone"
+        ],
+        "title": "SocialPostOut"
+      },
+      "StandInOut": {
+        "properties": {
+          "factor": {
+            "type": "string",
+            "title": "Factor"
+          },
+          "spread": {
+            "type": "string",
+            "title": "Spread"
+          },
+          "r_squared": {
+            "type": "string",
+            "title": "R Squared"
+          },
+          "residual_sd": {
+            "type": "string",
+            "title": "Residual Sd"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor",
+          "spread",
+          "r_squared",
+          "residual_sd",
+          "n"
+        ],
+        "title": "StandInOut",
+        "description": "How one factor is estimated on days the library has not published (ADR 0023)."
+      },
+      "StepOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "status"
+        ],
+        "title": "StepOut"
+      },
+      "TapeItemOut": {
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "index": {
+            "type": "boolean",
+            "title": "Index"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "delayed": {
+            "type": "boolean",
+            "title": "Delayed"
+          },
+          "change_return": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Return"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "ticker",
+          "name",
+          "index",
+          "price",
+          "at",
+          "delayed",
+          "change_return"
+        ],
+        "title": "TapeItemOut"
+      },
+      "TapeResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TapeItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TapeResponse"
+      },
+      "ToneOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "score": {
+            "type": "string",
+            "title": "Score"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "vendor_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Label"
+          },
+          "vendor_reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Reasoning"
+          },
+          "vendor_hindsight": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Hindsight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "score",
+          "model",
+          "vendor_label",
+          "vendor_reasoning",
+          "vendor_hindsight"
+        ],
+        "title": "ToneOut",
+        "description": "The tone of an article toward one company (ADR 0020): a model's reading of the wording, not\nchecked by hand and not a forecast."
+      },
+      "TrendingOut": {
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "title": "Company Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "posts": {
+            "type": "integer",
+            "title": "Posts"
+          },
+          "authors": {
+            "type": "integer",
+            "title": "Authors"
+          },
+          "usual": {
+            "type": "number",
+            "title": "Usual"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "baseline_days": {
+            "type": "integer",
+            "title": "Baseline Days"
+          },
+          "tone": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tone"
+          },
+          "tone_shown": {
+            "type": "boolean",
+            "title": "Tone Shown"
+          },
+          "subreddits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Subreddits"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Via"
+          },
+          "direct": {
+            "type": "boolean",
+            "title": "Direct"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/SocialPostOut"
+            },
+            "type": "array",
+            "title": "Top"
+          },
+          "series": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "name",
+          "ticker",
+          "posts",
+          "authors",
+          "usual",
+          "ratio",
+          "baseline_days",
+          "tone",
+          "tone_shown",
+          "subreddits",
+          "share",
+          "via",
+          "direct",
+          "top",
+          "series",
+          "price"
+        ],
+        "title": "TrendingOut"
+      },
+      "TrendingResponse": {
+        "properties": {
+          "data_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Through"
+          },
+          "window": {
+            "type": "string",
+            "title": "Window"
+          },
+          "window_hours": {
+            "type": "integer",
+            "title": "Window Hours"
+          },
+          "baseline_days": {
+            "type": "integer",
+            "title": "Baseline Days"
+          },
+          "min_posts": {
+            "type": "integer",
+            "title": "Min Posts"
+          },
+          "few_posts": {
+            "type": "integer",
+            "title": "Few Posts"
+          },
+          "min_tone": {
+            "type": "integer",
+            "title": "Min Tone"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrendingOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_through",
+          "window",
+          "window_hours",
+          "baseline_days",
+          "min_posts",
+          "few_posts",
+          "min_tone",
+          "items"
+        ],
+        "title": "TrendingResponse"
+      },
+      "UnresolvedOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "candidates": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "review_id",
+          "method",
+          "candidates"
+        ],
+        "title": "UnresolvedOut"
+      },
+      "UpcomingOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "importance": {
+            "type": "string",
+            "title": "Importance"
+          },
+          "company_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Id"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "company_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Share"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Via",
+            "default": []
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "by_rule": {
+            "type": "boolean",
+            "title": "By Rule"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          },
+          "eps_estimate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eps Estimate"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "per_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Share"
+          },
+          "your_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Your Amount"
+          },
+          "pay_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Date"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "last_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Year"
+          },
+          "with_earnings": {
+            "type": "boolean",
+            "title": "With Earnings",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "time",
+          "kind",
+          "title",
+          "importance",
+          "by_rule",
+          "confirmed",
+          "category",
+          "mine"
+        ],
+        "title": "UpcomingOut"
+      },
+      "UpcomingResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "earnings_source": {
+            "type": "boolean",
+            "title": "Earnings Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "days",
+          "events",
+          "earnings_source"
+        ],
+        "title": "UpcomingResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "YearAccountOut": {
+        "properties": {
+          "money_in": {
+            "type": "string",
+            "title": "Money In"
+          },
+          "money_out": {
+            "type": "string",
+            "title": "Money Out"
+          },
+          "net_money_in": {
+            "type": "string",
+            "title": "Net Money In"
+          },
+          "dividends": {
+            "type": "string",
+            "title": "Dividends"
+          },
+          "interest": {
+            "type": "string",
+            "title": "Interest"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "bought": {
+            "type": "string",
+            "title": "Bought"
+          },
+          "sold": {
+            "type": "string",
+            "title": "Sold"
+          },
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions"
+          },
+          "other": {
+            "items": {
+              "$ref": "#/components/schemas/OtherTypeOut"
+            },
+            "type": "array",
+            "title": "Other"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "broker": {
+            "type": "string",
+            "title": "Broker"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "retirement": {
+            "type": "boolean",
+            "title": "Retirement"
+          },
+          "contributions_for_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contributions For Year"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "history": {
+            "type": "string",
+            "enum": [
+              "none",
+              "error",
+              "partial",
+              "full"
+            ],
+            "title": "History"
+          },
+          "history_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Note"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "realized": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RealizedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "costed_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costed Value"
+          },
+          "unrealized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized"
+          }
+        },
+        "type": "object",
+        "required": [
+          "money_in",
+          "money_out",
+          "net_money_in",
+          "dividends",
+          "interest",
+          "fees",
+          "bought",
+          "sold",
+          "transactions",
+          "other",
+          "account_id",
+          "broker",
+          "name",
+          "retirement",
+          "contributions_for_year",
+          "closed",
+          "history",
+          "history_note",
+          "synced_at",
+          "realized",
+          "value",
+          "cost_basis",
+          "costed_value",
+          "unrealized"
+        ],
+        "title": "YearAccountOut"
+      },
+      "YearResponse": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/YearAccountOut"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/YearTotalsOut"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "as_of",
+          "years",
+          "accounts",
+          "totals",
+          "notes"
+        ],
+        "title": "YearResponse"
+      },
+      "YearTotalsOut": {
+        "properties": {
+          "money_in": {
+            "type": "string",
+            "title": "Money In"
+          },
+          "money_out": {
+            "type": "string",
+            "title": "Money Out"
+          },
+          "net_money_in": {
+            "type": "string",
+            "title": "Net Money In"
+          },
+          "dividends": {
+            "type": "string",
+            "title": "Dividends"
+          },
+          "interest": {
+            "type": "string",
+            "title": "Interest"
+          },
+          "fees": {
+            "type": "string",
+            "title": "Fees"
+          },
+          "bought": {
+            "type": "string",
+            "title": "Bought"
+          },
+          "sold": {
+            "type": "string",
+            "title": "Sold"
+          },
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions"
+          },
+          "other": {
+            "items": {
+              "$ref": "#/components/schemas/OtherTypeOut"
+            },
+            "type": "array",
+            "title": "Other"
+          },
+          "contributions_for_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contributions For Year"
+          },
+          "realized": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RealizedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "realized_missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Realized Missing"
+          },
+          "history_missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "History Missing"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "cost_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Basis"
+          },
+          "costed_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costed Value"
+          },
+          "unrealized": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized"
+          }
+        },
+        "type": "object",
+        "required": [
+          "money_in",
+          "money_out",
+          "net_money_in",
+          "dividends",
+          "interest",
+          "fees",
+          "bought",
+          "sold",
+          "transactions",
+          "other",
+          "contributions_for_year",
+          "realized",
+          "realized_missing",
+          "history_missing",
+          "value",
+          "cost_basis",
+          "costed_value",
+          "unrealized"
+        ],
+        "title": "YearTotalsOut"
+      }
+    }
+  }
+}

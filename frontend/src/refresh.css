@@ -1,0 +1,1725 @@
+/* DeFi-style refresh (Cameron, 2026-12-20): glass cards, token badges, spark lines, tone bars, the
+   company sheet, the calendar, the ticker tape and live numbers. Loaded after styles.css, so these
+   rules win where they overlap. Colour never carries meaning alone: every mark has text beside it
+   or an accessible label. */
+:root {
+  --violet: #8b6cff;
+  --card-edge: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 60%, transparent),
+    color-mix(in srgb, var(--violet) 40%, transparent) 42%,
+    var(--border) 78%
+  );
+  --card-glow: color-mix(in srgb, var(--accent) 28%, transparent);
+  --glass: color-mix(in srgb, var(--surface-1) 76%, transparent);
+}
+
+/* ---- glass cards with a gradient edge ---- */
+.card {
+  position: relative;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid transparent;
+  transition: box-shadow 0.3s ease;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--card-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.card:hover,
+.card.card-live {
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 0 42px -10px var(--card-glow);
+}
+
+/* ---- token badge ---- */
+.token {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  background: radial-gradient(circle at 30% 25%, hsl(var(--tok-hue) 88% 66%), hsl(var(--tok-hue) 72% 40%) 72%);
+  box-shadow:
+    0 0 0 1px hsl(var(--tok-hue) 80% 62% / 0.35),
+    0 3px 10px -3px hsl(var(--tok-hue) 85% 50% / 0.6);
+}
+
+/* ---- spark line ---- */
+.spark {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.spark-gain {
+  color: var(--gain);
+}
+
+.spark-loss {
+  color: var(--loss);
+}
+
+.spark-accent {
+  color: var(--accent);
+}
+
+.spark-dot {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+.spark-empty {
+  display: inline-block;
+}
+
+/* ---- tone split bar ---- */
+.tonebar {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--track);
+}
+
+.tb-pos {
+  background: var(--gain);
+}
+
+.tb-neu {
+  background: var(--node-neutral);
+}
+
+.tb-neg {
+  background: var(--loss);
+}
+
+.tonebar-none {
+  background: repeating-linear-gradient(45deg, var(--hatch-bg) 0 3px, transparent 3px 6px);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+/* ---- skeleton shimmer ---- */
+.skeleton {
+  display: grid;
+  gap: 11px;
+  padding: 10px 0;
+}
+
+.sk-line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--track) 25%, color-mix(in srgb, var(--accent) 16%, var(--track)) 50%, var(--track) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- numbers that move ---- */
+.anum {
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.anum.flash-up {
+  animation: flash-up 1.4s ease-out;
+}
+
+.anum.flash-down {
+  animation: flash-down 1.4s ease-out;
+}
+
+@keyframes flash-up {
+  0% {
+    background-color: color-mix(in srgb, var(--gain) 30%, transparent);
+    color: var(--gain-text);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes flash-down {
+  0% {
+    background-color: color-mix(in srgb, var(--loss) 30%, transparent);
+    color: var(--loss-text);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* The hero value is gradient text: it glows instead of taking a background. */
+.hero-value .anum.flash-up,
+.hero-value .anum.flash-down {
+  animation: none;
+  filter: drop-shadow(0 0 14px var(--glow-color, var(--gain)));
+}
+
+.hero-value .anum.flash-down {
+  --glow-color: var(--loss);
+}
+
+/* ---- ticker tape ---- */
+.tape {
+  margin: 0 calc(50% - 50vw);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-1) 55%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.tape-track {
+  display: flex;
+  width: max-content;
+  animation: tape linear infinite;
+}
+
+.tape:hover .tape-track,
+.tape:focus-within .tape-track {
+  animation-play-state: paused;
+}
+
+@keyframes tape {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.tape-lap {
+  display: flex;
+  gap: 30px;
+  list-style: none;
+  margin: 0;
+  padding: 4px 15px;
+}
+
+.tape-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: 12.5px var(--mono);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tape-item b {
+  color: var(--text-primary);
+}
+
+.tape-item:hover {
+  background: var(--surface-2);
+}
+
+.tape .gain,
+.price-line .gain,
+.tiles .gain {
+  color: var(--gain-text);
+}
+
+.tape .loss,
+.price-line .loss,
+.tiles .loss {
+  color: var(--loss-text);
+}
+
+/* ---- What's popping rows ---- */
+button.pop-main {
+  grid-template-columns: 2.2ch 26px minmax(0, 1fr) 64px auto;
+  grid-template-areas: "rank tok id spark stats";
+  row-gap: 0;
+  padding: 7px 8px;
+}
+
+.pop-main > .token {
+  grid-area: tok;
+}
+
+.pop-main > .spark,
+.pop-main > .spark-empty {
+  grid-area: spark;
+}
+
+.pop-rank {
+  align-self: center;
+  padding-top: 0;
+}
+
+.pop-stats {
+  gap: 9px;
+}
+
+.pop-att.hot {
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  box-shadow: 0 0 14px -2px color-mix(in srgb, var(--violet) 70%, transparent);
+}
+
+.pop-row.held .pop-ticker {
+  color: var(--accent);
+}
+
+/* ---- the opened row and the sheet's Buzz tab ---- */
+.pop-detail {
+  padding: 4px 8px 12px calc(2.2ch + 8px);
+  display: grid;
+  gap: 10px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tile {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+}
+
+.tile-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tile-value {
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-note {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.tile-hot {
+  border-color: color-mix(in srgb, var(--violet) 55%, transparent);
+  box-shadow: 0 0 18px -8px var(--violet);
+}
+
+.tile-hot .tile-value {
+  color: var(--accent);
+}
+
+.price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.price-now,
+.post-score {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.move-chip.gain {
+  color: var(--gain-text);
+  border-color: color-mix(in srgb, var(--gain) 50%, transparent);
+}
+
+.move-chip.loss {
+  color: var(--loss-text);
+  border-color: color-mix(in srgb, var(--loss) 50%, transparent);
+}
+
+.buzz-series {
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+}
+
+.buzz-series .spark {
+  max-width: 100%;
+  height: auto;
+}
+
+.sub-mix {
+  display: grid;
+  gap: 6px;
+}
+
+.sub-mix .stack {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.sub-mix .stack > span,
+.legend-dot {
+  background: hsl(var(--sub-hue) 70% 58%);
+}
+
+.sub-mix .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.sub-chip {
+  color: hsl(var(--sub-hue) 75% 38%);
+  border-color: hsl(var(--sub-hue) 70% 55% / 0.45);
+}
+
+:root[data-theme="dark"] .sub-chip {
+  color: hsl(var(--sub-hue) 85% 74%);
+}
+
+.path-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.path-chip {
+  font-family: var(--mono);
+}
+
+.path-swap {
+  border-style: dashed;
+}
+
+.path-total {
+  margin-left: 2px;
+}
+
+.post-cards,
+.sheet-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-card {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.post-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translateY(-1px);
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.post-score {
+  color: var(--text-secondary);
+}
+
+.post-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+button.sheet-open {
+  justify-self: start;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  box-shadow: 0 4px 16px -6px var(--violet);
+  cursor: pointer;
+}
+
+/* ---- company links ---- */
+button.company-link,
+button.ticker-button,
+button.up-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.company-link {
+  font-weight: 700;
+}
+
+button.company-link:hover,
+button.ticker-button:hover b,
+button.up-company:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.holding-id {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.holding-id .h-name {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ---- the company sheet ---- */
+.drawer.sheet {
+  width: min(540px, 100%);
+  padding: 18px 22px 28px;
+  background: color-mix(in srgb, var(--surface-1) 90%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border-left: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+.sheet-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sheet-head {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(420px 160px at 0% 0%, hsl(var(--tok-hue) 80% 55% / 0.16), transparent 70%),
+    color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+.sheet-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sheet-id h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 22px;
+  color: var(--text-primary);
+}
+
+.sheet-id p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.sheet-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.sheet-close {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.sheet-head .spark {
+  width: 100%;
+  height: auto;
+}
+
+.sheet-tabs {
+  margin-bottom: 12px;
+}
+
+.sheet-body {
+  display: grid;
+  gap: 10px;
+  animation: rise 0.2s ease both;
+}
+
+.sheet-list > li {
+  display: grid;
+  gap: 3px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
+}
+
+.sheet-list > li:first-child {
+  border-top: 0;
+}
+
+.sheet-list a {
+  color: var(--text-primary);
+}
+
+.form-chip {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+/* ---- What's coming: countdown, month grid, day panel ---- */
+.up-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--violet) 40%, var(--border));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--violet) 10%, transparent));
+}
+
+.countdown-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.countdown-in {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.cal {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+
+button.cal-nav {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  line-height: 1;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.cal-wd {
+  padding-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+button.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 5px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  font: inherit;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.cal-day:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+button.cal-day.weekend {
+  background: transparent;
+}
+
+.cal-day.other-month,
+.cal-day.outside {
+  opacity: 0.4;
+}
+
+button.cal-day.closed {
+  background: repeating-linear-gradient(135deg, var(--hatch-bg) 0 4px, transparent 4px 9px);
+}
+
+button.cal-day.half {
+  background:
+    linear-gradient(to bottom, transparent 50%, color-mix(in srgb, var(--surface-2) 55%, transparent) 50%),
+    repeating-linear-gradient(135deg, var(--hatch-bg) 0 4px, transparent 4px 9px);
+}
+
+button.cal-day.today {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 14px -4px var(--accent);
+}
+
+button.cal-day.selected {
+  border-color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 18%, var(--surface-2));
+}
+
+.cal-num {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cal-day.today .cal-num {
+  color: var(--accent);
+}
+
+.cal-tag {
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-tag-high {
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+}
+
+.cal-tag-medium {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.cal-tag-low {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+}
+
+.cal-dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.dot-high {
+  background: var(--violet);
+}
+
+.dot-medium {
+  background: var(--accent);
+}
+
+.dot-low {
+  background: var(--node-neutral);
+}
+
+.cal-more {
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.cal-panel {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.cal-panel > p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* One screen on a big window: the ticker tape takes a line, so the grid gives it back. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home.dashboard {
+    height: calc(100vh - 146px);
+  }
+}
+
+@media (max-width: 520px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  button.pop-main {
+    grid-template-columns: 2.2ch 26px minmax(0, 1fr) auto;
+    grid-template-areas: "rank tok id stats";
+  }
+  .pop-main > .spark,
+  .pop-main > .spark-empty {
+    display: none;
+  }
+  .cal-panel {
+    grid-template-columns: 1fr;
+  }
+  button.cal-day {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-line,
+  .anum.flash-up,
+  .anum.flash-down,
+  .sheet-body,
+  .tape-track {
+    animation: none;
+  }
+  .tape {
+    overflow-x: auto;
+  }
+  .post-card {
+    transition: none;
+  }
+}
+
+/* In a narrow card the four tiles go two by two. */
+.pop-detail,
+.sheet-body {
+  container-type: inline-size;
+}
+
+@container (max-width: 440px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chip.sub-chip,
+.chip.path-chip {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.backdrop {
+  background: color-mix(in srgb, var(--surface-0) 45%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.sheet-list a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sheet-list a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Holding names stay on one line beside the ticker. */
+.holding-id {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.holding-id .h-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 26ch;
+}
+
+/* A one-screen window that is not tall (a 1536 x 864 laptop): the portfolio card tightens so What's
+   popping and What's coming keep room, and below 900px the ticker tape gives its line back (the
+   portfolio card shows the same prices). */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home-portfolio {
+    padding-top: 16px;
+    padding-bottom: 14px;
+  }
+  .home-portfolio .hero-value {
+    font-size: 38px;
+  }
+  .home-portfolio .holdings-table th,
+  .home-portfolio .holdings-table td {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .home-portfolio .holdings-table .row-note:not(.phone-only) {
+    display: inline;
+    margin-left: 6px;
+  }
+  .home-portfolio .holdings-table thead th .th-note {
+    display: none;
+  }
+}
+
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 899px) {
+  .tape {
+    display: none;
+  }
+  .home.dashboard {
+    height: calc(100vh - 110px);
+  }
+}
+
+/* Narrow cards: drop what would only be truncated to a letter or wrap. */
+.home-social,
+.home-upcoming {
+  container-type: inline-size;
+}
+
+@container (max-width: 395px) {
+  .pop-main .pop-name {
+    display: none;
+  }
+  .countdown-label {
+    display: none;
+  }
+}
+
+.countdown {
+  flex-wrap: nowrap;
+}
+
+.countdown > * {
+  flex: none;
+}
+
+.countdown > .muted {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home-portfolio .holding-id .h-name {
+    max-width: 16ch;
+  }
+}
+
+/* Performance (Cameron, 2026-12-20: "too much lag"): blur behind large areas is re-computed on
+   every repaint and scales with screen size, so the cards, the sheet and its overlay use a near-
+   solid surface instead (the page behind them is a flat gradient, so the look barely changes).
+   The tape moves on its own compositor layer; the spark dots and card hover do not run filters
+   or shadow transitions. */
+:root {
+  --glass: color-mix(in srgb, var(--surface-1) 94%, transparent);
+}
+
+.card,
+.drawer.sheet,
+.backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.card {
+  transition: none;
+}
+
+.drawer.sheet {
+  background: var(--surface-1);
+}
+
+.backdrop {
+  background: color-mix(in srgb, var(--surface-0) 55%, transparent);
+}
+
+.tape {
+  contain: paint;
+}
+
+.tape-track {
+  will-change: transform;
+}
+
+.spark-dot {
+  filter: none;
+}
+
+/* What's coming, calendar view (Cameron, 2026-12-20): no countdown; the calendar fills the card,
+   and a clicked day opens a small card over it instead of a list under the grid. */
+.cal {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 10px;
+}
+
+.cal-grid {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 380px;
+  gap: 4px;
+}
+
+button.cal-day {
+  min-height: 0;
+  gap: 3px;
+  padding: 5px 6px;
+}
+
+.cal-num {
+  font-size: 12px;
+}
+
+.cal-tag {
+  font-size: 10.5px;
+}
+
+.cal-more {
+  font-size: 10px;
+}
+
+.cal-pop {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  max-height: 70%;
+  overflow: auto;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--violet) 45%, var(--border));
+  background: var(--surface-1);
+  box-shadow: 0 14px 40px -12px rgba(0, 0, 0, 0.55);
+  animation: rise 0.15s ease both;
+}
+
+.cal-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+button.cal-pop-close {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  line-height: 1;
+}
+
+/* On the one-screen layout the card's height is fixed: the grid takes what is left of it. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .cal-grid {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-pop {
+    animation: none;
+  }
+}
+
+button.cal-day {
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+.cal-tag,
+.cal-more {
+  flex: none;
+}
+
+.cal-tag {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* A short one-screen window (a 1536 x 864 laptop): cells are one line, the date and the main tag;
+   "+N" stands in for the rest, and a click shows them all. */
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 999px) {
+  button.cal-day {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+  }
+  .cal-day .cal-tag {
+    min-width: 0;
+  }
+  .cal-day .cal-tag + .cal-tag {
+    display: none;
+  }
+  .cal-day .cal-more {
+    display: none;
+  }
+  .cal-wd {
+    padding-bottom: 0;
+  }
+  .cal {
+    padding-top: 6px;
+  }
+}
+
+.cal-num {
+  flex: none;
+  white-space: nowrap;
+}
+
+.est-pill {
+  font-family: var(--mono);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* The day card can be wider than a list row: let its events wrap rather than cut. */
+.cal-pop .up-event {
+  flex-wrap: wrap;
+}
+
+/* A day with more than one event shows how many in its corner (Cameron, 2026-12-20). */
+.cal-count {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--violet));
+  box-shadow: 0 0 10px -3px var(--violet);
+}
+
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 999px) {
+  .cal-count {
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 15px;
+    height: 15px;
+    font-size: 9.5px;
+  }
+  .cal-day .cal-tag {
+    margin-right: 16px;
+  }
+}
+
+/* What's coming events (Cameron, 2026-12-20): every event the same three columns, kind, name with
+   any details under it, and time, with even spacing and a rule between them. */
+.up-events {
+  gap: 0;
+}
+
+.up-event,
+.cal-pop .up-event {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 84px;
+  align-items: center;
+  column-gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.up-event:first-child {
+  border-top: 0;
+}
+
+.up-event .up-kind {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+}
+
+.up-body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.up-body .up-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.up-details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.up-event .up-time {
+  margin-left: 0;
+  justify-self: end;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cal-pop .up-events {
+  margin: 0;
+}
+
+.up-event,
+.cal-pop .up-event {
+  min-height: 54px;
+}
+
+.up-event .up-time.up-tba {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* Several events on a day: one "N events" chip in place of the old corner count. */
+.cal-count {
+  display: none;
+}
+
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 999px) {
+  .cal-day .cal-tag {
+    margin-right: 0;
+  }
+}
+
+/* From 1000px the card stretches level with What's popping: the calendar grows to fill it. */
+@media (min-width: 1000px) {
+  .home-upcoming {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Readable chips in small cells (Cameron, 2026-12-20): weekends (rarely any events) are narrower
+   so weekdays get the room; a chip never shrinks; "N events" drops the word in a cell too narrow
+   for it and shows the count alone, large. */
+.cal-grid {
+  grid-template-columns: 0.6fr repeat(5, minmax(0, 1fr)) 0.6fr;
+}
+
+button.cal-day {
+  container-type: inline-size;
+}
+
+.cal-day .cal-tag {
+  flex: none;
+  max-width: 100%;
+  font-size: 10.5px;
+  line-height: 16px;
+  padding: 0 5px;
+}
+
+.cal-tag-many {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+}
+
+.cal-tag-many b {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+@container (max-width: 66px) {
+  .cal-tag-many .many-word {
+    display: none;
+  }
+  .cal-tag-many {
+    min-width: 22px;
+    justify-content: center;
+  }
+}
+
+/* Short windows: the date and the chip side by side, neither squeezed. */
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 999px) {
+  .cal-day .cal-num {
+    font-size: 11px;
+  }
+  .cal-day .cal-tag {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cal-day .cal-tag-many {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Short windows, revised: stack the date over the tag (a 57 x 36 px cell fits both), so neither is
+   cut; "Jan 1" style month labels stay on the 1st only. */
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 999px) {
+  button.cal-day {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 1px;
+    padding: 2px 4px;
+  }
+  .cal-day .cal-num {
+    font-size: 10.5px;
+    line-height: 13px;
+  }
+  .cal-day .cal-tag {
+    font-size: 10px;
+    line-height: 15px;
+    padding: 0 4px;
+  }
+  .cal-tag-many b {
+    font-size: 11px;
+  }
+}
+
+.cal-tag-many {
+  gap: 3px;
+}
+
+/* Home is personal (Cameron, 2026-12-20): What's popping moved to Explore. The portfolio sits top
+   left, What's coming under it, and today's news runs down the right. */
+@media (min-width: 1000px) {
+  .home.dashboard {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "portfolio portfolio"
+      "upcoming news";
+  }
+}
+
+@media (min-width: 1400px) {
+  .home.dashboard {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "portfolio news"
+      "upcoming news";
+  }
+}
+
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home.dashboard {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: clamp(320px, 40%, 440px) minmax(0, 1fr);
+    grid-template-areas:
+      "portfolio news"
+      "upcoming news";
+  }
+}
+
+/* Explore: What's popping has the page to itself, so its list does not scroll inside the card. */
+.explore-popping .feed-scroll {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Accounts do not fold (Cameron, 2026-12-20): the name is a plain label. */
+.holdings-table .acct-name {
+  color: var(--text-secondary);
+}
+
+/* ==== Portfolio redesign (Cameron, 2026-12-20): every holding visible without scrolling. One
+   line per holding; account tabs instead of account header rows; cash and the pager in a footer;
+   on the one-screen layout the table shows as many lines as fit and pages through the rest. ==== */
+.holdings-table.compact th,
+.holdings-table.compact td {
+  padding: 7px 8px;
+  vertical-align: middle;
+}
+
+.holdings-table.compact thead th {
+  padding-top: 4px;
+  padding-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.price-cell {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.row-move {
+  min-width: 6ch;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: right;
+}
+
+.row-move.gain,
+.acct-tab-value .gain {
+  color: var(--gain-text);
+}
+
+.row-move.loss,
+.acct-tab-value .loss {
+  color: var(--loss-text);
+}
+
+.share-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.share-bar {
+  display: inline-block;
+  width: 54px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.share-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-grad);
+}
+
+.acct-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+button.acct-tab {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+button.acct-tab:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+button.acct-tab.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  box-shadow: 0 0 16px -8px var(--accent);
+}
+
+.acct-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.acct-tab-value {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.acct-tab-value span {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.holdings-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.foot-cash {
+  font-family: var(--mono);
+  color: var(--text-primary);
+}
+
+.pager {
+  display: flex;
+  gap: 4px;
+}
+
+.pager button {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.pager button.selected {
+  color: #fff;
+  border-color: transparent;
+  background: var(--accent-grad);
+}
+
+/* One screen: the card's height is fixed; the table takes what is left and never scrolls. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home-portfolio > h2 {
+    margin-bottom: 2px;
+  }
+  .home-portfolio .hero-row {
+    margin-bottom: 6px;
+  }
+  .home-portfolio .hero-value {
+    font-size: 34px;
+  }
+  .home-portfolio > .holdings-scroll {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .holdings-scroll > .acct-tabs,
+  .holdings-scroll > .holdings-foot {
+    flex: none;
+  }
+  .holdings-scroll > .holdings-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/* The total on the left and the account tabs on the right of one line; shorter rows. */
+.holdings-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+}
+
+.holdings-top .hero-row {
+  margin: 0;
+}
+
+.holdings-top .acct-tabs {
+  margin: 0;
+}
+
+.holdings-table.compact th,
+.holdings-table.compact td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+@media (min-width: 1400px) and (min-height: 760px) {
+  .holdings-scroll > .holdings-top {
+    flex: none;
+  }
+  .home-portfolio .hero-row {
+    margin-bottom: 0;
+  }
+}
+
+/* A bit more height for the portfolio so a typical portfolio fits without paging; What's coming
+   keeps the rest. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home.dashboard {
+    grid-template-rows: clamp(352px, 44%, 470px) minmax(0, 1fr);
+  }
+}
+
+/* Short one-screen windows: single-line account tabs, and the card's title hidden (the total
+   says what the card is), so a typical portfolio still fits without paging. */
+@media (min-width: 1400px) and (min-height: 760px) and (max-height: 999px) {
+  .home-portfolio > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  button.acct-tab {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+  .acct-tab-value {
+    font-size: 12.5px;
+  }
+}
+
+/* A holding's line opens the company sheet (Cameron, 2026-12-20). */
+.holdings-table tr.holding-row {
+  cursor: pointer;
+}
+
+.holdings-table tr.holding-row:hover th,
+.holdings-table tr.holding-row:hover td {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.holdings-table tr.holding-row:hover .ticker-button b {
+  color: var(--accent);
+}
+
+.holdings-table .h-name {
+  color: var(--text-secondary);
+}
+
+.sheet-link {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sheet-link:hover {
+  text-decoration: underline;
+}
