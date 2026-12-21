@@ -19,6 +19,9 @@ export type ReviewItem = S["ReviewItemOut"];
 export type EntityHit = S["EntityHit"];
 
 export type Feed = S["FeedResponse"];
+export type Breaking = S["BreakingResponse"];
+export type BreakingItem = S["BreakingItemOut"];
+export type SearchHit = S["SearchHit"];
 export type FeedItem = S["FeedItemOut"];
 export type Tone = S["ToneOut"];
 export type Filings = S["FilingsResponse"];
@@ -26,13 +29,37 @@ export type FilingItem = S["FilingOut"];
 
 export type HoldingsResponse = S["HoldingsResponse"];
 export type HoldingRow = S["HoldingRowOut"];
+export type HoldingAccount = S["AccountOut"];
+export type AccountHolding = S["AccountHoldingOut"];
 export type ImportRequest = S["ImportRequest"];
 export type ImportResponse = S["ImportResponse"];
 export type Unresolved = S["UnresolvedOut"];
 export type ImportJob = S["JobOut"];
 export type ImportStep = S["StepOut"];
 
-export type Social = S["SocialResponse"];
-export type SocialCompany = S["SocialCompanyOut"];
-export type SocialChip = S["SocialChipOut"];
+export type Trending = S["TrendingResponse"];
+export type TrendingItem = S["TrendingOut"];
+export type TrendingWindow = "day" | "week";
 export type SocialPost = S["SocialPostOut"];
+export type Posts = S["PostsResponse"];
+export type PostTone = "positive" | "negative" | "neutral";
+
+export type Upcoming = S["UpcomingResponse"];
+export type UpcomingEvent = S["UpcomingOut"];
+
+export type Company = S["CompanyResponse"];
+export type CompanyNews = S["NewsOut"];
+export type CompanyFiling = S["CompanyFilingOut"];
+export type PriceQuote = S["PriceOut"];
+
+export type MarketTape = S["TapeResponse"];
+export type Movers = S["MoversResponse"];
+export type Mover = S["MoverOut"];
+export type MoverWindow = "day" | "week" | "month";
+export type MarketTapeItem = S["TapeItemOut"];
+
+export type YearSummary = S["YearResponse"];
+export type YearAccount = S["YearAccountOut"];
+export type YearTotals = S["YearTotalsOut"];
+export type Realized = S["RealizedOut"];
+export type AccountChoice = S["AccountChoiceOut"];

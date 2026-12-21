@@ -1,5 +1,8 @@
 # Every service restarts with Docker (`unless-stopped`), so the stack, and the news worker once
 # started, come back after a reboot or a WSL restart as long as Docker Desktop starts at sign-in.
+# The project keeps its old name after the rename to StockPad: the volumes holding the database,
+# raw payloads and model cache are named after it (stockiq_db-data, ...).
+name: stockiq
 services:
   db:
     # TimescaleDB HA image ships Postgres 16 with timescaledb + pgvector
@@ -71,7 +74,7 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    command: ["python", "-m", "stockiq.orchestration.news_worker"]
+    command: ["python", "-m", "stockpad.orchestration.news_worker"]
     restart: unless-stopped
     healthcheck:
       disable: true  # the image's check is the API's; this service serves nothing
@@ -100,7 +103,7 @@ services:
   filings-worker:
     build: .
     profiles: ["workers"]
-    command: ["python", "-m", "stockiq.orchestration.filings_worker"]
+    command: ["python", "-m", "stockpad.orchestration.filings_worker"]
     restart: unless-stopped
     healthcheck:
       disable: true  # the image's check is the API's; this service serves nothing
@@ -126,7 +129,7 @@ services:
   prices-worker:
     build: .
     profiles: ["workers"]
-    command: ["python", "-m", "stockiq.orchestration.prices_worker"]
+    command: ["python", "-m", "stockpad.orchestration.prices_worker"]
     restart: unless-stopped
     healthcheck:
       disable: true  # the image's check is the API's; this service serves nothing
@@ -166,7 +169,7 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    command: ["python", "-m", "stockiq.orchestration.social_worker"]
+    command: ["python", "-m", "stockpad.orchestration.social_worker"]
     restart: unless-stopped
     healthcheck:
       disable: true  # the image's check is the API's; this service serves nothing
@@ -178,6 +181,32 @@ services:
       S3_ENDPOINT_URL: http://minio:9000
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  # Calendar worker (ADR 0025): the Fed, BLS, BEA and Census release schedules and Alpha Vantage's
+  # earnings calendar, twice a day. Opt-in like the others:
+  # `docker compose --profile workers up -d --build --no-deps calendar-worker`.
+  calendar-worker:
+    build: .
+    profiles: ["workers"]
+    command: ["python", "-m", "stockpad.orchestration.calendar_worker"]
+    restart: unless-stopped
+    healthcheck:
+      disable: true  # the image's check is the API's; this service serves nothing
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      S3_ENDPOINT_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      SEC_USER_AGENT: ${SEC_USER_AGENT}
+      ALPHA_VANTAGE_API_KEY: ${ALPHA_VANTAGE_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

@@ -38,7 +38,7 @@ gate:
 	uv run python scripts/gate.py $(PHASE)
 
 api:
-	uv run uvicorn stockiq.api.app:app --host 127.0.0.1 --port 8000
+	uv run uvicorn stockpad.api.app:app --host 127.0.0.1 --port 8000
 
 frontend:
 	cd frontend && npm install && npm run dev

@@ -47,4 +47,4 @@ export until a production key is approved.
 - Production key requirements and any cost for an individual are unconfirmed.
 - The transactions endpoint has not been reviewed.
 
-**Revisit if:** the daily login proves impractical, or StockIQ needs brokers beyond E*TRADE.
+**Revisit if:** the daily login proves impractical, or StockPad needs brokers beyond E*TRADE.

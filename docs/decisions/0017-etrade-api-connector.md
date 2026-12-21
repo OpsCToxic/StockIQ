@@ -66,7 +66,7 @@ the table). An account written by a file import has none. For one broker the two
   API may not return everything the CSV covered. Replaying a sync fetched before a later file
   import is refused: the retirement is stamped with the fetch time and would discard that import.
 
-**Point in time (invariant 2).** `retired_at` is when StockIQ learned the account was replaced: the
+**Point in time (invariant 2).** `retired_at` is when StockPad learned the account was replaced: the
 sync's fetch time. Every reader counts an account at time `t` only if `retired_at` is null or later
 than `t`, so a read as of a date before the first sync still shows the CSV portfolio. The rule
 lives in one place, `graph/snapshots.py`, used by exposure, the holdings list and attribution. The
@@ -74,7 +74,7 @@ same security in two accounts is added up into one holding.
 
 **Raw first (invariant 4).** One sync is one raw payload: a bundle of E*TRADE's response bodies as
 text. It is stored before parsing, and a failed or dry-run sync keeps it, so
-`python -m stockiq.connectors.etrade --replay` can import it later without a new sign-on. `as_of`
+`python -m stockpad.connectors.etrade --replay` can import it later without a new sign-on. `as_of`
 and `known_at` are both the fetch time.
 
 **All or nothing.** The sync refuses, for every account at once: an account whose positions plus
@@ -99,7 +99,8 @@ data), and an Import page button.
 - Risk: a leaked key can trade. Keep `.env` private, and regenerate the key at E*TRADE if it leaks.
 - Not verified against a live response. The first run should be `--dry-run`; real, anonymised
   responses then replace the made-up fixtures.
-- Open: the transactions endpoint (not reviewed, as in ADR 0002); which cash figure matches the
+- The transactions endpoint was added as a fourth read endpoint by ADR 0028 (2026-12-20).
+- Open: which cash figure matches the
   CSV's (`Totals.cashBalance` is used when present, the dry run prints which); options and bonds.
 
 **Revisit if:** the daily sign-on proves impractical (an aggregator, still on hold), E*TRADE offers

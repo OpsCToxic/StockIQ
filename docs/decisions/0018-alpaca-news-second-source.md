@@ -98,7 +98,7 @@ source, and a pushed batch wakes it within seconds.
   GlobeNewswire release can join. The candidate query starts from companies the new article shares
   (an indexed join) instead of scanning every headline in the 48-hour window, because the window
   grows from about 400 articles to several thousand.
-- **Worker `python -m stockiq.orchestration.news_worker`:** one process that holds Alpaca's
+- **Worker `python -m stockpad.orchestration.news_worker`:** one process that holds Alpaca's
   stream, polls each source on its own interval (Massive every 5 minutes, Alpaca every 5 minutes
   beside the stream), and sweeps the tagging queue every minute or 5 seconds after the stream
   stores something. The sweep runs in a thread, so a long one does not stall the stream's pings. A failing source is logged and retried next round; it does not stop the others.

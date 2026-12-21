@@ -1,4 +1,4 @@
-# StockIQ
+# StockPad
 
 Personal portfolio intelligence platform: a look-through exposure graph over your holdings (and
 what's inside your ETFs), with "why did my portfolio move" attribution, a second-order news feed,

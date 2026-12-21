@@ -1,6 +1,6 @@
 ---
 name: point-in-time
-description: How to write StockIQ queries and analytics that avoid look-ahead bias — known-time vs event-time, as_of parameters, filing lags, and the tests/pit suite. Use for any code that reads time series, filings, holdings history, signals, or computes anything as of a past date.
+description: How to write StockPad queries and analytics that avoid look-ahead bias — known-time vs event-time, as_of parameters, filing lags, and the tests/pit suite. Use for any code that reads time series, filings, holdings history, signals, or computes anything as of a past date.
 ---
 
 # Point-in-time correctness
@@ -27,7 +27,7 @@ attribution filter on **known time ≤ as_of**.
 
 ## Code rules
 - Analytics functions take `as_of: datetime` explicitly. No `now()`/`today()` inside
-  `stockiq.modules` (enforced by INV-PIT in `scripts/check_invariants.py`).
+  `stockpad.modules` (enforced by INV-PIT in `scripts/check_invariants.py`).
 - Put the known-time filter in the query, not in pandas afterwards.
 - Universe and constituents are resolved as of `as_of` (no survivorship).
 - Market-model betas for abnormal returns are estimated on a window that ends before the event window.

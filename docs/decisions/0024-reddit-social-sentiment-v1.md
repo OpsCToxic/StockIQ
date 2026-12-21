@@ -59,3 +59,41 @@ A:
   re-checked. Both are open.
 - If the archive stays days behind, "On Reddit" describes the week, not the day; revisit the
   source (StockTwits, or the official API) if that matters.
+
+## Update 2026-12-20: "What's popping" replaces the card and the chips (Cameron)
+- Home's "On Reddit" card and the Reddit chips under holdings are gone. In their place, "What's
+  popping" lists every company the six subreddits talk about, held or not, as one ranked list
+  (`GET /social/trending?window=day|week`, up to 50 companies, 5+ posts each); the ones you reach
+  are marked with your share and the holdings that reach them. `GET /portfolio/social` was
+  removed.
+- The card defaults to the latest week of data, because at about 150 posts a day only one company
+  had 5+ posts in the latest 24 hours (14 over the week). A week is compared with the company's own
+  average per week over the 30 days before, whole weeks only (4 at most); with less history it
+  shows "New". The 24-hour view is unchanged.
+- Each row opens to its subreddits, tone counts and top posts. "Rising" orders by the jump against
+  the company's own usual, new ones first. The same thresholds apply (5 posts, tone from 8 labelled).
+
+## Update 2026-12-20: more subreddits, a lower bar (Cameron)
+- Only 14 companies had 5+ posts in a week: about 1,000 posts, 28% naming a company, and most
+  companies named once or twice. Nine subreddits were added (r/ValueInvesting, r/dividends,
+  r/smallstreetbets, r/swingtrading, r/investing_discussion, r/Daytrading, r/StocksAndTrading,
+  r/wallstreetbetsELITE, r/SecurityAnalysis), each starting 35 days back from its own cursor.
+  r/stockstobuytoday was left out as mostly stock promotion.
+- A company is listed from 3 posts (`MIN_POSTS`); under 5 (`FEW_POSTS`) its row is greyed as too
+  few to read much into (invariant 5). Tone still needs 8 labelled posts.
+- "Yours" marks only the stocks you own directly; a company reached only through a fund keeps its
+  share and path in the opened row but is not marked.
+- Later the same day, "What's popping" moved from Home to a new Explore page (`#explore`, 25 rows
+  before "Show all"), so Home stays about your own stocks, news and dates (Cameron).
+
+## Update 2026-12-21: every post in the company sheet (Cameron)
+- The company sheet's Buzz tab lists every post about the company in the latest week of data,
+  newest first, 30 at a time (`GET /social/posts?company=&tone=&cursor=`; keyset paging on
+  posting time, so posts arriving meanwhile never shift a later page), with an All / Positive /
+  Negative / Neutral filter and the count of each. It showed only the three top-scored before.
+- Ordered by time, not score: scores are as the archive first served them, minutes after posting,
+  and are not re-read (still open, see Consequences), so ranking by them would mislead. The three
+  top-scored stay as the preview on What's popping rows.
+- Known-time read like the rest (`modules/sentiment/social.py` `company_posts`), point-in-time
+  tested.
+

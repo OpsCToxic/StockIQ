@@ -44,7 +44,7 @@ lookup; prices are for revaluation between snapshots and for attribution (Phase 
 ## Update 2026-11-08: ticker history
 
 Massive's ticker events endpoint (`/vX/reference/tickers/{ticker}/events`, experimental) works on
-the free plan. `python -m stockiq.connectors.massive ticker-events` looks up every company that is
+the free plan. `python -m stockpad.connectors.massive ticker-events` looks up every company that is
 held or inside a held fund (one call per ticker) and writes dated ticker windows into
 `entity_alias`: the current ticker's `valid_from` moves from "unknown" to the change date, and each
 earlier ticker becomes a closed alias (`source = 'massive_ticker_events'`). Every lookup, including

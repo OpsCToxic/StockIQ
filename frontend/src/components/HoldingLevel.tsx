@@ -98,7 +98,7 @@ export function HoldingLevel({ holding, hue, total, onOpenEvidence }: Props) {
               : holding.report_as_of
                 ? `A fund. Its holdings are from its filing as of ${dateLabel(holding.report_as_of)}; public fund filings are quarterly, about a 60-day lag.`
                 : "A fund with no holdings filing known yet."}{" "}
-            <a href={hashFor("filings", { holding: holding.holding })}>
+            <a href={hashFor("explore", { tab: "filings", holding: holding.holding })}>
               {direct ? "Its SEC filings ›" : "SEC filings of the companies inside ›"}
             </a>
           </p>

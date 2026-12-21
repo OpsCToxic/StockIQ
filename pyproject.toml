@@ -1,5 +1,5 @@
 [project]
-name = "stockiq"
+name = "stockpad"
 version = "0.1.0"
 description = "Personal portfolio intelligence platform: look-through exposure graph, attribution, timeline, sentiment, smart money, alerts"
 requires-python = ">=3.12"
@@ -37,7 +37,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/stockiq"]
+packages = ["src/stockpad"]
 
 [tool.ruff]
 line-length = 100
@@ -62,7 +62,7 @@ addopts = "-m 'not integration or pit'"
 python_version = "3.12"
 strict = true
 mypy_path = "src"
-packages = ["stockiq"]
+packages = ["stockpad"]
 
 [[tool.mypy.overrides]]
 module = ["boto3", "botocore.*", "defusedxml", "defusedxml.*", "statsmodels", "statsmodels.*", "pandas", "torch", "torch.*", "transformers", "transformers.*", "huggingface_hub", "huggingface_hub.*"]

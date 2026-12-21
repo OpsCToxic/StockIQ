@@ -2,16 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchExposure, isNotFound } from "./api/client";
 import type { ExposureResponse } from "./api/types";
 import { AppBar } from "./components/AppBar";
+import { CompanySheetProvider } from "./components/CompanySheet";
 import { CompanyLevel } from "./components/CompanyLevel";
 import { EmptyState } from "./components/EmptyState";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
-import { Filings } from "./components/Filings";
 import { HoldingLevel } from "./components/HoldingLevel";
 import { Home } from "./components/Home";
-import { News } from "./components/News";
+import { Explore } from "./components/Explore";
 import { PortfolioLevel, type Lens } from "./components/PortfolioLevel";
 import { Settings } from "./components/Settings";
 import { Summary } from "./components/Summary";
+import { TickerTape } from "./components/TickerTape";
+import { YearCard } from "./components/YearCard";
 import { holdingHue } from "./lib/drill";
 import { num } from "./lib/format";
 import { hashFor, parseHash, type Page, type Route } from "./lib/route";
@@ -27,15 +29,15 @@ type Load =
 /** Where the drill-down is: the whole portfolio, one holding, or one company. */
 type View = { level: "portfolio" } | { level: "holding"; id: number } | { level: "company"; id: number };
 
-const TITLES: Record<Page, readonly [string, string]> = {
-  home: ["Home", "What you own, how it did, and today's filings and news that touch it."],
-  holdings: ["Holdings", "What each holding is really made of, including what is inside your funds."],
-  news: ["News", "Stories ranked by what they could do to your money."],
-  filings: ["Filings", "What the companies behind your holdings have filed with the SEC."],
-  settings: ["Settings", "Import holdings, check uncertain matches, and how the app is wired."],
+const TITLES: Record<Page, string> = {
+  home: "Home",
+  portfolio: "Portfolio",
+  explore: "Explore",
+  settings: "Settings",
 };
 
-const NAV: readonly Page[] = ["home", "holdings", "news", "filings", "settings"];
+// The everyday pages; Settings is the gear beside them (Cameron 2026-12-21).
+const NAV: readonly Page[] = ["home", "portfolio", "explore"];
 
 export default function App() {
   // The page and its parameters live in the URL hash, so a reload or a shared link lands on the
@@ -57,11 +59,11 @@ export default function App() {
 
   // A link from Home opens one holding straight away.
   useEffect(() => {
-    if (page === "holdings" && openHolding) setView({ level: "holding", id: Number(openHolding) });
+    if (page === "portfolio" && openHolding) setView({ level: "holding", id: Number(openHolding) });
   }, [page, openHolding]);
 
   useEffect(() => {
-    if (page !== "holdings") return; // load the holdings page only when it is shown
+    if (page !== "portfolio") return; // load the portfolio page only when it is shown
     let cancelled = false;
     setLoad((prev) => ({ status: "loading", previous: prev.status === "ok" ? prev.data : undefined }));
     setEdgeId(null);
@@ -88,49 +90,37 @@ export default function App() {
   const data = load.status === "ok" ? load.data : load.status === "loading" ? load.previous : undefined;
 
   return (
-    <main className={page === "home" ? "wide" : undefined}>
+    <CompanySheetProvider>
+    <main>
       <AppBar page={page} nav={NAV} titles={TITLES} />
-      {/* Home goes straight to the dashboard: its title is only for screen readers. */}
-      <div className={page === "home" ? "topbar topbar-hidden" : "topbar"}>
-        <div>
-          <h1 className={page === "home" ? "visually-hidden" : undefined}>{TITLES[page][0]}</h1>
-          {page !== "home" && <p className="muted">{TITLES[page][1]}</p>}
-        </div>
-        {page === "holdings" && (
-          <label className="asof">
-            <span>As of</span>
-            <input type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} aria-describedby="asof-help" />
-          </label>
-        )}
+      <TickerTape />
+      {/* Every page goes straight to its content, like Home: the title is for screen readers. */}
+      <div className="topbar topbar-hidden">
+        <h1 className="visually-hidden">{TITLES[page]}</h1>
       </div>
-      {page === "holdings" && (
-        <p id="asof-help" className="muted asof-help">
-          Leave empty for now. A past date uses only what was publicly known by then.
-        </p>
-      )}
 
       {page === "home" && <Home />}
-      {page === "news" && <News />}
-      {page === "filings" && <Filings />}
+      {page === "explore" && <Explore params={route.params} />}
       {page === "settings" && <Settings section={route.params.get("section") ?? undefined} />}
 
-      {page === "holdings" && load.status === "error" && load.notFound && (
+      {page === "portfolio" && load.status === "error" && load.notFound && (
         <EmptyState
           title="Nothing here yet"
           body="Import your holdings to see what each one is made of."
           action={{ href: hashFor("settings", { section: "import" }), label: "Import your holdings" }}
         />
       )}
-      {page === "holdings" && load.status === "error" && !load.notFound && (
+      {page === "portfolio" && load.status === "error" && !load.notFound && (
         <p className="error" role="alert">
           {load.message}
         </p>
       )}
-      {page === "holdings" && load.status === "loading" && !data && <p className="muted">Loading…</p>}
+      {page === "portfolio" && load.status === "loading" && !data && <p className="muted">Loading…</p>}
 
-      {page === "holdings" && data && (
-        <div className={load.status === "loading" ? "page refetching" : "page"}>
-          <Summary data={data} />
+      {page === "portfolio" && data && (
+        <div className={load.status === "loading" ? "page portfolio refetching" : "page portfolio"}>
+          <Summary data={data} asOfDate={asOfDate} onAsOfDate={setAsOfDate} />
+          <YearCard asOf={asOfDate ? `${asOfDate}T23:59:59Z` : undefined} />
           <Drill data={data} view={view} setView={setView} lens={lens} setLens={setLens} onOpenEvidence={setEdgeId} />
           <details className="notes">
             <summary>About these numbers</summary>
@@ -148,8 +138,9 @@ export default function App() {
           </details>
         </div>
       )}
-      {page === "holdings" && edgeId != null && <EvidenceDrawer edgeId={edgeId} onClose={closeEvidence} />}
+      {page === "portfolio" && edgeId != null && <EvidenceDrawer edgeId={edgeId} onClose={closeEvidence} />}
     </main>
+    </CompanySheetProvider>
   );
 }
 

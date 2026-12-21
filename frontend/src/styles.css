@@ -1223,8 +1223,8 @@ ol.feed {
   border-color: var(--loss-text);
 }
 
-/* Home's News Today holds the whole day (about 200 stories): it scrolls on its own so the rest
-   of Home stays within reach. */
+/* Home's News Today loads the day a page at a time: it scrolls on its own so the rest of Home
+   stays within reach, with "Show older stories" at the bottom. */
 .feed-scroll {
   max-height: min(70vh, 720px);
   overflow-y: auto;
@@ -1235,6 +1235,15 @@ ol.feed {
 .feed-note {
   margin: 8px 0 0;
   font-size: 12px;
+}
+
+.feed-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 4px;
 }
 
 /* A story pushed in by the live stream: it slides in, glows, and keeps a "New" chip for a minute. */
@@ -1696,36 +1705,6 @@ ul.plain li + li {
   gap: 8px;
 }
 
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--node-neutral);
-}
-
-.status-chip.online .status-dot {
-  background: var(--series-3);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-3) 25%, transparent);
-}
-
-.status-chip.offline .status-dot {
-  background: var(--loss);
-}
-
 button.theme-toggle {
   width: 34px;
   height: 34px;
@@ -1831,12 +1810,6 @@ input:focus-visible {
   .appbar-tools {
     margin-left: auto;
   }
-  .status-chip span:last-child {
-    display: none;
-  }
-  .status-chip {
-    padding: 6px 8px;
-  }
   .hero-value {
     font-size: 38px;
   }
@@ -1905,7 +1878,7 @@ main.wide {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "portfolio portfolio"
-      "social filings"
+      "social upcoming"
       "news news";
     align-items: start;
   }
@@ -1915,8 +1888,8 @@ main.wide {
   .home-portfolio {
     grid-area: portfolio;
   }
-  .home-filings {
-    grid-area: filings;
+  .home-upcoming {
+    grid-area: upcoming;
     align-self: stretch; /* level with the news card beside it */
   }
   .home-news {
@@ -1927,7 +1900,7 @@ main.wide {
     align-self: stretch;
   }
   .home-social .feed-scroll,
-  .home-filings .feed-scroll,
+  .home-upcoming .feed-scroll,
   .home-news .feed-scroll {
     max-height: min(60vh, 640px);
   }
@@ -1940,12 +1913,12 @@ main.wide {
     grid-template-areas:
       "portfolio news"
       "social news"
-      "filings news";
+      "upcoming news";
   }
 }
 
 /* A screen big enough for one view (Cameron, 2026-12-20): Home fills exactly the window and the
-   page does not scroll. The portfolio sits top left; On Reddit and Filings Today share the rest of
+   page does not scroll. The portfolio sits top left; What's popping and Filings Today share the rest of
    the left column side by side; News Today runs the full height on the right. Each card scrolls
    inside itself. Shorter or narrower windows keep the flowing layout above. */
 @media (min-width: 1400px) and (min-height: 760px) {
@@ -1958,11 +1931,11 @@ main.wide {
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       "portfolio portfolio news"
-      "social filings news";
+      "social upcoming news";
     align-items: stretch;
   }
   .home-social,
-  .home-filings,
+  .home-upcoming,
   .home-news {
     display: flex;
     flex-direction: column;
@@ -1970,7 +1943,7 @@ main.wide {
     overflow: hidden;
   }
   .home-social .feed-scroll,
-  .home-filings .feed-scroll,
+  .home-upcoming .feed-scroll,
   .home-news .feed-scroll {
     flex: 1 1 auto;
     min-height: 0;
@@ -2065,55 +2038,1059 @@ main.wide {
   background: transparent;
 }
 
-.social-pill {
-  margin-top: 4px;
+/* ---- What's popping (Home, ADR 0024): one ranked list of what Reddit talks about ----
+   A row is rank, ticker and name, a bar of posts against the busiest, and three marks: posts,
+   attention against its own usual, and a tone dot. Yours carry a badge and a brighter bar. A row
+   opens in place; the list scrolls inside the card. */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
-.social-rows {
+.segmented button {
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.segmented button.selected {
+  background: var(--accent-grad);
+  color: var(--on-fill);
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(43, 108, 255, 0.3);
+}
+
+.pop-toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 6px;
+}
+
+.pop-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.social-row {
-  padding: 10px 0;
+.pop-row {
+  border-radius: 10px;
+}
+
+.pop-row + .pop-row {
+  margin-top: 1px;
+}
+
+.pop-row.open {
+  background: var(--surface-2);
+}
+
+/* Under few_posts: listed, but too few posts to read much into (invariant 5). */
+.pop-row.thin:not(.open) .pop-main {
+  opacity: 0.55;
+}
+
+button.pop-main {
+  display: grid;
+  grid-template-columns: 2.2ch minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rank id stats"
+    "rank bar bar";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+}
+
+button.pop-main:hover {
+  background: var(--surface-2);
+}
+
+.pop-rank {
+  grid-area: rank;
+  align-self: start;
+  padding-top: 1px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.pop-id {
+  grid-area: id;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pop-ticker {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+.pop-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pop-yours {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.pop-stats {
+  grid-area: stats;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pop-posts {
+  color: var(--text-muted);
+}
+
+.pop-posts b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.pop-att {
+  min-width: 6.5ch;
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.pop-att-up {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pop-att-new {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.pop-tone {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--node-neutral);
+}
+
+.pop-tone-positive {
+  background: var(--gain);
+}
+
+.pop-tone-negative {
+  background: var(--loss);
+}
+
+.pop-tone-none {
+  background: transparent;
+  border: 1.5px dashed var(--node-muted);
+}
+
+.pop-bar {
+  grid-area: bar;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.pop-bar span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 999px;
+  background: var(--accent-grad);
+  transition: width 0.3s ease;
+}
+
+.pop-row:not(.held) .pop-bar span {
+  background: color-mix(in srgb, var(--accent) 45%, var(--node-neutral));
+}
+
+.pop-detail {
+  padding: 2px 10px 10px calc(2.2ch + 18px);
+  font-size: 13px;
+}
+
+.pop-detail p {
+  margin: 0 0 6px;
+}
+
+.pop-subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+}
+
+.pop-subs li {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pop-subs b {
+  font-family: var(--mono);
+  color: var(--text-primary);
+}
+
+.pop-links {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.pop-links li + li {
+  margin-top: 3px;
+}
+
+button.pop-more {
+  display: block;
+  margin: 8px auto 2px;
+  font-size: 13px;
+}
+
+.feed-scroll.refetching {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-bar span {
+    transition: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .pop-posts {
+    display: none; /* the bar and the opened row carry the count */
+  }
+}
+
+
+/* What's coming (ADR 0025): dates down the left, the day's events as chips beside them. */
+.up-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+}
+
+.up-days {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.up-day {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
   border-top: 1px solid var(--border);
 }
 
-.social-row:first-child {
+.up-day:first-child {
   border-top: none;
-  padding-top: 2px;
 }
 
-.social-line {
+.up-date {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding-top: 3px;
+}
+
+.up-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.up-event {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-
-.social-name {
-  margin-right: 4px;
+  font-size: 13px;
   cursor: help;
 }
 
-.social-more {
-  margin-top: 6px;
+.up-event.up-low .up-title {
+  color: var(--text-muted);
+}
+
+.up-kind {
+  min-width: 58px;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.up-kind-high {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.up-kind-low {
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.up-event {
+  flex-wrap: nowrap;
+}
+
+.up-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.up-time {
+  margin-left: auto;
+}
+
+/* Ticker tape (the strip itself is in refresh.css): the market first, then the rest of your
+   holdings after a "Yours" mark; a market name you hold has its ticker in the accent colour. */
+.tape-sep {
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tape-item.mine b {
+  color: var(--accent);
+}
+
+/* Home's holdings grouped by account (Cameron 2026-12-20): a subtotal row per account, one cell
+   per column (so narrow screens hide the same columns), then that account's own rows. */
+.holdings-table .acct-head th,
+.holdings-table .acct-head td {
+  padding-top: 18px;
+  border-top: none;
   font-size: 13px;
 }
 
-.social-more summary {
+.holdings-table .acct-head th {
+  font-weight: 400;
+}
+
+/* The account's name is the fold toggle: a chevron that points down when open, right when folded. */
+.holdings-table button.acct-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 4px 2px 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+.holdings-table button.acct-toggle:hover {
+  color: var(--text-primary);
+}
+
+.acct-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.acct-chevron {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 0 3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.acct-group.folded .acct-chevron {
+  transform: rotate(-45deg);
+}
+
+.acct-count {
+  margin-left: 8px;
+  font-size: 12px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* An account's holdings sit indented under it, joined by a guide line from its chevron. */
+.holdings-table tr.in-acct > th {
+  position: relative;
+  padding-left: 30px;
+}
+
+.holdings-table tr.in-acct > th::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px solid var(--border);
+}
+
+.holdings-table .acct-group tr.in-acct:last-child > th::before {
+  bottom: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-chevron {
+    transition: none;
+  }
+}
+
+.holdings-table .acct-group:first-of-type .acct-head th,
+.holdings-table .acct-group:first-of-type .acct-head td {
+  padding-top: 10px;
+}
+
+.holdings-table .acct-head td.col-share {
+  color: var(--text-secondary);
+}
+
+.acct-empty {
+  margin: 6px 8px 0;
+  font-size: 12px;
+}
+
+/* A long account name wraps: keep the chevron on its first line. */
+.holdings-table button.acct-toggle {
+  align-items: flex-start;
+}
+
+.holdings-table .acct-chevron {
+  margin-top: 4px;
+}
+
+/* Narrow screens: a long holding name ends in an ellipsis inside its cell instead of running
+   under the price (the indent under an account leaves it less room). */
+@media (max-width: 760px) {
+  .holdings-table th[scope="row"] .holding-id {
+    display: flex;
+    min-width: 0;
+  }
+  .holdings-table .holding-id .h-name {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* An account's name spans Holding and Price on one line, with "3 holdings + cash" beside it when
+   folded; narrow screens let it wrap. Its change since last close sits under its value, always on
+   its own line (the one-screen layout puts the rows' notes inline). */
+.holdings-table tr.acct-head > th {
+  white-space: nowrap;
+}
+
+.home-portfolio .holdings-table tr.acct-head .row-note.acct-change,
+.holdings-table tr.acct-head .row-note.acct-change {
+  display: block;
+  margin-left: 0;
+  font-family: var(--mono);
+}
+
+@media (max-width: 760px) {
+  .holdings-table tr.acct-head > th {
+    white-space: normal;
+  }
+}
+
+/* One screen on a big window: the portfolio card keeps one height (about 40% of the window, 320 to
+   440px) whether accounts are open or folded, so What's popping and What's coming below it never
+   change size; the holdings scroll inside the card, under a header that stays put. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .home.dashboard {
+    grid-template-rows: clamp(320px, 40%, 440px) minmax(0, 1fr);
+  }
+  .home-portfolio {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .home-portfolio > * {
+    flex: none;
+  }
+  .home-portfolio > .holdings-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .holdings-scroll .holdings-table {
+    margin-top: 6px;
+  }
+  .holdings-scroll .holdings-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface-1);
+  }
+}
+
+/* The column headings may take two lines ("Since you / bought"), so the table fits its card on a
+   1440 to 1600px window instead of scrolling sideways. */
+.holdings-scroll .holdings-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* ---- One frame for every page (Cameron 2026-12-21) ----
+   The app bar and tape keep Home's width on every page, so nothing jumps when you switch. Home's
+   dashboard fills it; the reading pages sit centred inside it. No page prints a title or an intro:
+   the nav says where you are, and each card's ⓘ holds the explanation. */
+main {
+  --page-max: 1680px;
+}
+
+.page:not(.home) {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+/* A card's title row: the title, its ⓘ, then the card's own controls on the right. */
+.card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 4px;
+}
+
+.card-head h2 {
+  margin: 0;
+}
+
+.card-head .card-head-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Every page's filters: a wrapping row of pill toggles, as in What's popping. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 8px;
+}
+
+.toolbar + .muted {
+  margin-top: 0;
+}
+
+select.select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 11px;
+  max-width: min(100%, 340px);
+}
+
+select.select:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+a.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+a.icon-button:hover,
+a.icon-button[aria-current="page"] {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.info-tip {
+  position: relative;
+  display: inline-block;
+}
+
+.info-tip summary {
+  list-style: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font: italic 600 11px/1 Georgia, serif;
   cursor: pointer;
 }
 
-.social-posts {
-  margin: 4px 0 0;
-  padding-left: 18px;
+.info-tip summary::-webkit-details-marker {
+  display: none;
+}
+
+.info-tip[open] summary,
+.info-tip summary:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+
+.info-pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: -8px;
+  width: min(340px, calc(100vw - 48px));
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.info-pop p {
+  margin: 0;
+}
+
+.info-pop p + p {
+  margin-top: 6px;
+}
+
+/* The portfolio's value with the earlier-date control on the right; it drops below on a phone. */
+.summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.summary-top .asof {
+  flex-wrap: wrap;
+}
+
+.summary-top .asof label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Explore (ADR 0027): the tabs on the left, the company and fund search on the right ---- */
+.explore-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.explore-bar .segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.search {
+  position: relative;
+  flex: 0 1 340px;
+  min-width: 0;
+}
+
+.search input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 14px;
+}
+
+.search input:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.search-results {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+}
+
+.search-results li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.search-results li.active {
+  background: var(--surface-2);
+}
+
+.search-results .search-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.search-results .search-empty {
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .search {
+    flex-basis: 100%;
+  }
+}
+
+/* The company sheet's Buzz tab: every post of the latest week, newest first, filterable by tone. */
+.company-posts {
+  margin-top: 18px;
+}
+
+.company-posts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.company-posts-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.company-posts .post-cards.refetching {
+  opacity: 0.55;
+}
+
+button.company-posts-more {
+  display: block;
+  margin: 10px auto 4px;
   font-size: 13px;
 }
 
-.social-posts li + li {
-  margin-top: 3px;
+.company-posts-note {
+  margin: 10px 0 0;
+  font-size: 12px;
 }
 
+/* ---- ADR 0028: the year card on Portfolio (money in, income, realized and unrealized) ---- */
+.year-card {
+  margin-top: 16px;
+}
+
+.year-card .kpi dd.gain,
+.year-card td.gain {
+  color: var(--gain-text);
+}
+
+.year-card .kpi dd.loss,
+.year-card td.loss {
+  color: var(--loss-text);
+}
+
+.year-card .kpi .muted {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+}
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.year-table thead th {
+  white-space: nowrap;
+}
+
+.year-table th[scope="row"] .small,
+.year-table td .small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.year-gaps {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.year-gaps li + li {
+  margin-top: 4px;
+}
+
+@media (max-width: 680px) {
+  .year-table {
+    font-size: 13px;
+  }
+
+  .year-table .col-wide {
+    display: none;
+  }
+
+  .year-table th,
+  .year-table td {
+    padding: 8px 5px;
+  }
+}
+
+/* A long filter (Explore's twelve sectors) scrolls inside its pill instead of widening the page. */
+.toolbar .segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* ---- Explore as one scroll of cards (Cameron 2026-12-21) ----
+   Rows of two cards (one column on narrow screens): winners and losers, breaking news beside
+   What's popping, your news beside filings. The long lists scroll inside their cards, so the page
+   stays a short scroll; the jump buttons scroll to a card. */
+.explore-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.explore-jump button {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.explore-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.explore-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.explore-row .card + .card {
+  margin-top: 0;
+}
+
+.explore-cell,
+.explore-movers {
+  scroll-margin-top: 120px; /* clear of the sticky app bar and the ticker tape */
+  min-width: 0;
+}
+
+.explore-cell > .card {
+  max-height: min(78vh, 720px);
+  overflow-y: auto;
+}
+
+.explore-grid .explore-popping .feed-scroll {
+  max-height: none;
+  overflow: visible;
+}
+
+@media (max-width: 1000px) {
+  .explore-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Winners and losers: rank, badge, ticker and name, close, change; a story line under it. */
+.mover-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.mover + .mover {
+  border-top: 1px solid var(--border);
+}
+
+button.mover-main {
+  display: grid;
+  grid-template-columns: 2ch 22px minmax(0, 1fr) auto 9ch;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+
+button.mover-main:hover {
+  background: var(--surface-2);
+}
+
+.mover-rank {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.mover-id {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mover-id b {
+  font-family: var(--mono);
+}
+
+.mover-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.mover-price,
+.mover-change {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mover-change {
+  font-weight: 600;
+}
+
+.mover-change.gain {
+  color: var(--gain-text);
+}
+
+.mover-change.loss {
+  color: var(--loss-text);
+}
+
+a.mover-story {
+  display: block;
+  margin: -2px 6px 8px calc(2ch + 22px + 26px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+a.mover-story:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.explore-movers {
+  align-items: stretch; /* winners and losers stay the same height */
+}
+
+.explore-cell > .card {
+  min-height: 240px; /* so the page does not jump as each list loads */
+}
+
+.mover-list.refetching {
+  opacity: 0.55;
+}
+
+.movers .card-head .segmented button {
+  padding: 2px 10px;
+  font-size: 12px;
+}

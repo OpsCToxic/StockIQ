@@ -21,7 +21,7 @@ came from.
 
 Who reads the result:
 - The feed: `GET /feed` and the Home page, last 3 days by default.
-- Explanations: `python -m stockiq.attribution --explain`, the Home page "What was going on". These use
+- Explanations: `python -m stockpad.attribution --explain`, the Home page "What was going on". These use
   only accepted tags (confidence 0.9 or more) where the company is in the headline (relevance 0.5
   or more), and never solicitation or opinion pieces.
 
@@ -32,12 +32,12 @@ outside Docker.
 
 | Task | Command | How long |
 |---|---|---|
-| Run everything continuously: Alpaca's stream, both polls, tagging | `python -m stockiq.orchestration.news_worker`, or in Docker `docker compose --profile workers up -d --build --no-deps news-worker` | Runs until stopped. `--no-stream` polls Alpaca every minute instead; `--once` does one round and exits; `--only alpaca_news` limits the sources. |
-| Backfill Alpaca history (its own cursor, safe beside the worker) | `python -m stockiq.connectors.alpaca_news 2024-11-11 [END]` | Up to about 120 calls for a busy day at 180 a minute. Two years is a few hours, then tagging takes hours more. |
-| Fetch news (first run backfills from the date; later runs resume) | `python -m stockiq.connectors.massive_news 2024-11-11` | Two-year backfill: about 135 calls, roughly an hour at 5 calls a minute. A daily catch-up: one or two calls. |
-| Tag, cluster and type new articles, then print the feed | `python -m stockiq.news [DAYS] [TOP]` | About 25 minutes for 134,000 articles; seconds for a day's worth. |
-| Explain the biggest unexplained days | `python -m stockiq.attribution --explain 5` | A few seconds per day; calls Claude only for days with documents and no cached answer. |
-| Review uncertain matches | Review tab in the app, or `python -m stockiq.entities.review list` | Yours. |
+| Run everything continuously: Alpaca's stream, both polls, tagging | `python -m stockpad.orchestration.news_worker`, or in Docker `docker compose --profile workers up -d --build --no-deps news-worker` | Runs until stopped. `--no-stream` polls Alpaca every minute instead; `--once` does one round and exits; `--only alpaca_news` limits the sources. |
+| Backfill Alpaca history (its own cursor, safe beside the worker) | `python -m stockpad.connectors.alpaca_news 2024-11-11 [END]` | Up to about 120 calls for a busy day at 180 a minute. Two years is a few hours, then tagging takes hours more. |
+| Fetch news (first run backfills from the date; later runs resume) | `python -m stockpad.connectors.massive_news 2024-11-11` | Two-year backfill: about 135 calls, roughly an hour at 5 calls a minute. A daily catch-up: one or two calls. |
+| Tag, cluster and type new articles, then print the feed | `python -m stockpad.news [DAYS] [TOP]` | About 25 minutes for 134,000 articles; seconds for a day's worth. |
+| Explain the biggest unexplained days | `python -m stockpad.attribution --explain 5` | A few seconds per day; calls Claude only for days with documents and no cached answer. |
+| Review uncertain matches | Review tab in the app, or `python -m stockpad.entities.review list` | Yours. |
 
 ## Checking on it
 
@@ -81,7 +81,7 @@ tagging rules change. The articles themselves never need re-fetching.
    DELETE FROM document_entity de USING news_meta m WHERE m.doc_id = de.doc_id;
    UPDATE news_meta SET tagged_at = NULL, cluster_id = NULL, event_type = NULL, event_rule = NULL;
    ```
-3. Run `python -m stockiq.news`.
+3. Run `python -m stockpad.news`.
 
 **The feed is empty until the re-run reaches the recent articles**, because step 2 removes every
 tag and the re-run goes oldest first. It has to go oldest first: an article joins the story of an
@@ -90,7 +90,7 @@ tags and replace each article's tags as it is processed (not built yet; see "Ope
 
 If the name normaliser changed, regenerate the name aliases before step 3 (`ensure_name_aliases`,
 which runs with every N-PORT load, or call it directly) and re-run the ETF evaluation
-(`python -m stockiq.entities.eval --source etf_holdings`) to confirm fund matching did not get worse.
+(`python -m stockpad.entities.eval --source etf_holdings`) to confirm fund matching did not get worse.
 
 ## Things that break it
 
@@ -143,7 +143,7 @@ which runs with every N-PORT load, or call it directly) and re-run the ETF evalu
    | "AMAZON COM INC" never matched "Amazon" (19 stories); "JPMORGAN CHASE & CO" became "jpmorgan chase and" | The name normaliser drops a trailing ".com" and a dangling "and" (version 5; 38 of 8,009 names change, no new collisions; ETF evaluation unchanged at 127 of 127). A scanner bug it exposed ("apple and") is fixed too. |
    | Review items showed the resolver's 95%, not the 85% actually given | The queue stores the capped confidence; a dropped bare word is not queued at all |
    | Event types followed the summary ("Earnings Release" typed as M&A) | The headline decides first; "should you buy" pieces are typed "opinion" and kept out of explanations |
-   | Bars under a company's old ticker were never loaded (Block as SQ) | `python -m stockiq.connectors.massive reparse` re-runs prices and corporate actions from stored raw payloads; Block's history is now continuous |
+   | Bars under a company's old ticker were never loaded (Block as SQ) | `python -m stockpad.connectors.massive reparse` re-runs prices and corporate actions from stored raw payloads; Block's history is now continuous |
    | Share classes not found (`BRK-B` in SEC files, `BRK.B` at Massive) | `ticker-events --retry-share-classes`; all 7 found |
 
 6. **Third pass:** the full re-tag with all of the above, run after clearing the second pass. The

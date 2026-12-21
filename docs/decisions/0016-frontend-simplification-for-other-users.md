@@ -19,7 +19,7 @@ What a newcomer sees (`frontend/src/App.tsx`, `frontend/src/components/Home.tsx`
   "Write an explanation" button says it calls Claude.
 - **Vocabulary.** Herfindahl, effective companies, R², pro forma, loadings, economic basis, swap
   notional, `known_at`, cache key are all on default views.
-- **No way in.** Holdings arrive only through `python -m stockiq.connectors.etrade_csv PATH`
+- **No way in.** Holdings arrive only through `python -m stockpad.connectors.etrade_csv PATH`
   (E*TRADE layout only), after `make up`, `make migrate`, the SEC ticker seed, and then N-PORT,
   prices and filings runs for the tickers. Every page assumes data exists; there are no empty states.
 

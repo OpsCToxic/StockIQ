@@ -40,7 +40,7 @@ the frontend README say plain SVG.
 **Writes**
 | Option | Pros | Cons | Cost |
 |---|---|---|---|
-| G. `POST /review/{id}/decision` that runs the same function the CLI (`python -m stockiq.entities.review`) runs | One code path; CLI and UI cannot drift | Needs CSRF protection once it's reachable beyond localhost | Small |
+| G. `POST /review/{id}/decision` that runs the same function the CLI (`python -m stockpad.entities.review`) runs | One code path; CLI and UI cannot drift | Needs CSRF protection once it's reachable beyond localhost | Small |
 | H. Separate UI-only write path | — | Two ways to write aliases, breaks "curated" semantics | — |
 
 ## Decision
@@ -57,4 +57,4 @@ chart needs zoom, brushing or more than a few thousand points).
   company can be linked to from alerts later.
 - The review page shows the mention, the candidates with confidence and method, and the source line;
   accept / pick another / reject. Provisional matches (ADR 0007) link here.
-- Revisit if StockIQ becomes multi-user (then C, with real accounts).
+- Revisit if StockPad becomes multi-user (then C, with real accounts).

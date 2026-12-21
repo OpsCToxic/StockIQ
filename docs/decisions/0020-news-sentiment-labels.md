@@ -40,7 +40,7 @@ kept as a second labeller.
   with hindsight. Rows carry `hindsight`; it is true for Massive labels on backfilled articles.
   Backtests, lead/lag tests and anything that runs as of a past date must exclude those rows.
   FinBERT reads only the headline and summary, so its rows are never hindsight.
-- **Shown, marked unverified; not scored.** `python -m stockiq.news_sentiment --check` compares
+- **Shown, marked unverified; not scored.** `python -m stockpad.news_sentiment --check` compares
   FinBERT with Massive on the same tags (60% agreement, 5.9% opposite calls on 2026-11-11). Cameron
   chose (2026-11-11) to show FinBERT's label on the feed before a hand-labelled sample exists: a
   tone chip per story on Home and News, with the score, Massive's opinion and a note that it is a
@@ -53,7 +53,7 @@ kept as a second labeller.
   the container's CPU. It needed WSL 3.0.5 (kernel 6.18) and Docker 29.9.3; on WSL 2.3.24 CUDA
   failed with "Error 500: named symbol not found" under driver 610.88. Without a GPU, FinBERT falls
   back to the CPU, which is enough for new articles (a few thousand tags a day). The model is cached
-  in the `hf-cache` volume. `python -m stockiq.news_sentiment` labels whatever is unlabelled from a local run (GPU when
+  in the `hf-cache` volume. `python -m stockpad.news_sentiment` labels whatever is unlabelled from a local run (GPU when
   present), for backfills and version changes. Without the extra the worker skips with one log line.
 
 ## Consequences
@@ -63,4 +63,4 @@ kept as a second labeller.
 - Tone is not direction: a positive headline that was expected moves nothing. Any signal built on
   these labels goes through the lead/lag test, and reports "no measurable edge" where true.
 - Revisit if the agreement check or the gold sample shows FinBERT is poor on fiscal.ai summaries or
-  law-firm solicitations, or if StockIQ stops being personal use (the model licence is non-commercial).
+  law-firm solicitations, or if StockPad stops being personal use (the model licence is non-commercial).

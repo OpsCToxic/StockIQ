@@ -21,7 +21,7 @@ Frontend questions:
 **Node definitions**
 | Option | Pros | Cons | Cost |
 |---|---|---|---|
-| A. `GET /nodes` manifest: each node's id, inputs, outputs and params as JSON Schema, generated from the same Pydantic models as the endpoints | The trading platform needs no StockIQ-specific code per node; types can't drift (same reason as the generated client in ADR 0003) | A manifest to version | Moderate |
+| A. `GET /nodes` manifest: each node's id, inputs, outputs and params as JSON Schema, generated from the same Pydantic models as the endpoints | The trading platform needs no StockPad-specific code per node; types can't drift (same reason as the generated client in ADR 0003) | A manifest to version | Moderate |
 | B. Hand-written node code in the trading platform per endpoint | No new endpoint | Drifts from the API; every module change needs a platform change | Ongoing |
 
 **Rule storage**

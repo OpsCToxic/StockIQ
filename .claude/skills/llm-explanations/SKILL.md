@@ -1,6 +1,6 @@
 ---
 name: llm-explanations
-description: How StockIQ uses the Claude API for explanations, relevance checks, and disambiguation, with grounding, citations, caching, and cost control. Use for any LLM explanation, relevance, classification, or disambiguation code.
+description: How StockPad uses the Claude API for explanations, relevance checks, and disambiguation, with grounding, citations, caching, and cost control. Use for any LLM explanation, relevance, classification, or disambiguation code.
 ---
 
 # LLM explanations

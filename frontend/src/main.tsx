@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
+import "./refresh.css";
 
 // One cache for the whole app: pages that ask for the same data share one request (ADR 0009, H).
 const queryClient = new QueryClient({

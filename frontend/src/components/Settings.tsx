@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ImportGains } from "./ImportGains";
 import { ImportHoldings } from "./ImportHoldings";
 import { ReviewQueue } from "./ReviewQueue";
 
@@ -7,8 +8,8 @@ interface Props {
 }
 
 /**
- * The tools a reader does not need every day (ADR 0016, F): importing holdings, checking the
- * company matches the resolver was unsure about, and how the app is wired.
+ * The tools a reader does not need every day (ADR 0016, F): importing holdings and realized gains
+ * (ADR 0028), checking the company matches the resolver was unsure about, and how the app is wired.
  */
 export function Settings({ section }: Props) {
   useEffect(() => {
@@ -19,6 +20,9 @@ export function Settings({ section }: Props) {
     <div className="page settings">
       <div id="section-import">
         <ImportHoldings />
+      </div>
+      <div id="section-gains">
+        <ImportGains />
       </div>
       <div id="section-review">
         <ReviewQueue />

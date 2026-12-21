@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from stockiq.api.app import app
+from stockpad.api.app import app
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "src/api/openapi.json")
 out.parent.mkdir(parents=True, exist_ok=True)

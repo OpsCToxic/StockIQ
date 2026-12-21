@@ -1,23 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchFeed, fetchFilings, fetchHoldings, fetchSocial, isNotFound } from "../api/client";
-import type { HoldingsResponse, SocialChip } from "../api/types";
+import { fetchHoldings, isNotFound } from "../api/client";
+import type { HoldingsResponse } from "../api/types";
 import { money, num, percent } from "../lib/format";
 import { SINCE_LAST_CLOSE, lastCloseDetail, moveWord, priceAsOf } from "../lib/labels";
+import { useFeedPages } from "../lib/feedPages";
 import { useLiveNews } from "../lib/liveNews";
 import { hashFor, parseHash } from "../lib/route";
 import { EmptyState } from "./EmptyState";
-import { FeedList } from "./FeedList";
-import { FilingList } from "./Filings";
+import { FeedList, FeedMore } from "./FeedList";
 import { HoldingsTable } from "./HoldingsTable";
 import { LiveStatus } from "./LiveStatus";
-import { SocialAsOf, SocialCard } from "./SocialCard";
+import { Segmented } from "./Segmented";
+import { UpcomingCard } from "./UpcomingCard";
+import { AnimatedNumber, Skeleton } from "./Visuals";
 
-const FEED_POLL_MS = 5 * 60_000; // the news source's own cadence (ADR 0009, F)
-const FEED_LIMIT = 500; // the API's cap: all of today (about 200 stories on a weekday)
-const FILINGS_LIMIT = 200; // the filings API's cap; a busy day brings a few dozen
-const CLOCK = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-
-/** Local midnight as an ISO instant: Home's news and filings are only today's. Re-read on every poll. */
+/** Local midnight as an ISO instant: Home's news is only today's. Re-read on every poll. */
 function startOfToday(): string {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -25,9 +22,10 @@ function startOfToday(): string {
 }
 
 /**
- * Home, portfolio first (ADR 0016, A): what you own and how it did since the last close, today's
- * SEC filings from the companies that matter to it, and today's news. Each updates live. The hard
- * numbers live on their own pages.
+ * Home, portfolio first (ADR 0016, A), and personal (Cameron 2026-12-20): what you own and how it
+ * did since the last close, what's coming (your companies' earnings and the market's dates, ADR
+ * 0025), and today's news about your companies. Each updates live. What Reddit is talking about
+ * moved to the Explore page; the hard numbers live on their own pages.
  */
 export function Home() {
   // The news filter lives in the URL (`#home?holding=VOO`), like the News page, so it survives a
@@ -38,23 +36,8 @@ export function Home() {
   };
   const holdings = useQuery({ queryKey: ["holdings"], queryFn: () => fetchHoldings() });
   const live = useLiveNews(); // new stories are fetched as soon as the server has them
-  const feed = useQuery({
-    queryKey: ["feed", "today", newsHolding ?? "all"],
-    queryFn: () => fetchFeed(startOfToday(), newsHolding, "newest", FEED_LIMIT),
-    refetchInterval: FEED_POLL_MS,
-    placeholderData: (previous) => previous, // keep the list on screen while a filter loads
-  });
-  const feedHoldings = feed.data?.holdings ?? [];
-  // Today's 10-K, 10-Q and 8-K filings from the companies at least 1% of your money, newest first.
-  const filings = useQuery({
-    queryKey: ["filings", "today"],
-    queryFn: () => fetchFilings({ since: startOfToday(), limit: FILINGS_LIMIT }),
-    refetchInterval: FEED_POLL_MS,
-  });
-  const filingCount = filings.data?.total ?? 0;
-  // Reddit attention and tone (ADR 0024); refetched when the social worker stores posts.
-  const social = useQuery({ queryKey: ["social"], queryFn: fetchSocial, refetchInterval: FEED_POLL_MS });
-  const chips = new Map<number, SocialChip>((social.data?.chips ?? []).map((c) => [c.holding_id, c]));
+  const feed = useFeedPages(["today", newsHolding ?? "all"], startOfToday, newsHolding);
+  const feedHoldings = feed.first?.holdings ?? [];
 
   if (holdings.isError && isNotFound(holdings.error)) {
     return (
@@ -72,95 +55,63 @@ export function Home() {
     <div className="page home dashboard">
       <section className="card home-portfolio" aria-labelledby="portfolio-h">
         <h2 id="portfolio-h">Your portfolio</h2>
-        {holdings.isPending && <p className="muted">Loading… (the first load takes a few seconds)</p>}
+        {holdings.isPending && <Skeleton lines={7} label="Loading your portfolio (the first load takes a few seconds)" />}
         {holdings.isError && (
           <p className="error" role="alert">
             {holdings.error.message}
           </p>
         )}
-        {holdings.data && <Portfolio data={holdings.data} social={chips} />}
+        {holdings.data && <Portfolio data={holdings.data} />}
       </section>
 
-      <section className="card home-social" aria-labelledby="social-h">
-        <div className="home-head">
-          <h2 id="social-h">On Reddit</h2>
-          {social.data && <SocialAsOf data={social.data} />}
-        </div>
-        {social.isPending && <p className="muted">Loading…</p>}
-        {social.isError && (
-          <p className="error" role="alert">
-            {social.error.message}
-          </p>
-        )}
-        {social.data && (
-          <div className="feed-scroll">
-            <SocialCard data={social.data} />
-          </div>
-        )}
+      <section className="card home-upcoming" aria-labelledby="upcoming-h">
+        <UpcomingCard />
       </section>
 
-      <section className="card home-filings" aria-labelledby="filings-h">
-        <div className="home-head">
-          <h2 id="filings-h">Filings Today{filingCount > 0 ? ` (${filingCount})` : ""}</h2>
-          <a href={hashFor("filings")}>All filings ›</a>
-        </div>
-        {filings.isPending && <p className="muted">Loading…</p>}
-        {filings.isError && (
-          <p className="error" role="alert">
-            {filings.error.message}
-          </p>
-        )}
-        {filings.data && (
-          <div className="feed-scroll">
-            <FilingList
-              items={filings.data.items}
-              time={CLOCK}
-              empty="No filings yet today from the companies that are at least 1% of your money."
-            />
-          </div>
-        )}
-      </section>
-
-      <section className="card home-news" aria-labelledby="news-h">
+      <section className={`card home-news${live ? " card-live" : ""}`} aria-labelledby="news-h">
         <div className="home-head">
           <h2 id="news-h">
-            News Today{feed.data && feed.data.items.length > 0 ? ` (${feed.data.items.length})` : ""}
+            My News Today{feed.first && feed.first.total > 0 ? ` (${feed.first.total})` : ""}
           </h2>
-          <a href={hashFor("news", { holding: newsHolding })}>All news ›</a>
+          <a href={hashFor("explore", { tab: "mine", holding: newsHolding })}>All my news ›</a>
         </div>
         <LiveStatus live={live} />
         {feedHoldings.length > 1 && (
-          <div className="day-chips" role="group" aria-label="Filter today's news by holding">
-            <span className="muted">Holding:</span>
-            {[undefined, ...feedHoldings].map((h) => (
-              <button
-                key={h ?? "all"}
-                type="button"
-                className={h === newsHolding ? "chip-button selected" : "chip-button"}
-                aria-pressed={h === newsHolding}
-                onClick={() => chooseHolding(h)}
-              >
-                {h ?? "All holdings"}
-              </button>
-            ))}
+          <div className="toolbar">
+            <Segmented
+              label="Filter today's news by holding"
+              value={newsHolding ?? ""}
+              onChange={(h) => chooseHolding(h || undefined)}
+              options={[
+                ["", "All holdings", "Every company behind your money"],
+                ...feedHoldings.map((h) => [h, h, `Only the companies you reach through ${h}`] as const),
+              ]}
+            />
           </div>
         )}
-        {feed.isPending && <p className="muted">Loading…</p>}
-        {feed.isError && (
+        {feed.isPending && <Skeleton lines={8} label="Loading today's news" />}
+        {feed.error && (
           <p className="error" role="alert">
             {feed.error.message}
           </p>
         )}
-        {feed.data && feed.data.items.length === 0 && (
+        {feed.first && feed.items.length === 0 && (
           <p className="muted">
             {newsHolding
               ? `No news yet today for the companies you reach through ${newsHolding}.`
               : "No news yet today for the companies that matter to your portfolio."}
           </p>
         )}
-        {feed.data && feed.data.items.length > 0 && (
+        {feed.first && feed.items.length > 0 && (
           <div className="feed-scroll">
-            <FeedList key={newsHolding ?? "all"} items={feed.data.items} />
+            <FeedList key={newsHolding ?? "all"} items={feed.items} liveCount={feed.liveCount} />
+            <FeedMore
+              shown={feed.items.length}
+              total={feed.first.total}
+              hasMore={feed.hasMore}
+              loading={feed.loadingMore}
+              onMore={feed.loadMore}
+            />
           </div>
         )}
       </section>
@@ -192,7 +143,7 @@ function Delta({ amount, share, digits = 2, label, note, title }: {
   );
 }
 
-function Portfolio({ data, social }: { data: HoldingsResponse; social: Map<number, SocialChip> }) {
+function Portfolio({ data }: { data: HoldingsResponse }) {
   const change = data.latest_change == null ? null : num(data.latest_change);
   const newest = data.holdings.find((h) => h.latest_at === data.latest_at);
   const unpriced = data.holdings.filter((h) => h.latest_change == null).map((h) => h.ticker);
@@ -201,62 +152,40 @@ function Portfolio({ data, social }: { data: HoldingsResponse; social: Map<numbe
     : null;
   return (
     <>
-      <div className="hero-row">
-        <p className="hero-value" title={asOf ? `At the latest prices, ${asOf}` : undefined}>
-          {money(data.latest_value)}
-        </p>
-        <div className="hero-deltas">
-          {change == null || data.latest_change_share == null ? (
-            <p className="muted">No price change yet: prices have not been loaded.</p>
-          ) : (
-            <Delta
-              amount={change}
-              share={num(data.latest_change_share)}
-              label={SINCE_LAST_CLOSE}
-              title={data.latest_since ? lastCloseDetail(data.latest_since, newest?.latest_since_provisional) : undefined}
-              note={unpriced.length > 0 ? `not counting ${unpriced.join(", ")} (no earlier close)` : undefined}
-            />
-          )}
-          {data.cost_basis != null && data.gain != null && data.gain_share != null && (
-            <Delta
-              amount={num(data.gain)}
-              share={num(data.gain_share)}
-              digits={1}
-              label="total"
-              note={data.uncosted.length > 0 ? `not counting ${data.uncosted.join(", ")}` : undefined}
-            />
-          )}
-        </div>
-      </div>
-      <HoldingsTable rows={data.holdings} cash={data.cash} social={social} />
-      <details className="notes">
-        <summary>About these numbers</summary>
-        <ul>
-          <li>
-            Value is your shares times the latest price{asOf ? ` (${asOf})` : ""}: during the day
-            (and after hours) the last minute's price, {data.latest_delayed_minutes} minutes
-            delayed; otherwise the latest daily close. The change is since the last close before that price (hover it to see which
-            day); on a weekday evening, until the official close comes out overnight, that day's
-            last minute of trading stands in. Quantities are from your latest import. A holding without any price counts at what your
-            broker reported.
-          </li>
-          <li>
-            "Paid" is the broker's total cost over the shares held; "since you bought" compares the
-            value at the latest price with it. Dividends received are not included.
-          </li>
-          {Object.entries(data.fund_report_dates).map(([fund, d]) => (
-            <li key={fund}>
-              {fund}: what it holds is from its filing as of {d}. Fund filings are quarterly, about
-              two months late.
-            </li>
-          ))}
-          <li>
-            {percent(data.covered_fraction, 0)} of your money is traced to named companies; the
-            rest is cash, collateral and derivatives inside funds.
-          </li>
-          <li>These describe what you hold at the dates shown. They are not predictions.</li>
-        </ul>
-      </details>
+      <HoldingsTable
+        rows={data.holdings}
+        cash={data.cash}
+        accounts={data.accounts}
+        header={
+          <div className="hero-row">
+            <p className="hero-value" title={asOf ? `At the latest prices, ${asOf}` : undefined}>
+              <AnimatedNumber value={num(data.latest_value)} format={money} countUp />
+            </p>
+            <div className="hero-deltas">
+              {change == null || data.latest_change_share == null ? (
+                <p className="muted">No price change yet: prices have not been loaded.</p>
+              ) : (
+                <Delta
+                  amount={change}
+                  share={num(data.latest_change_share)}
+                  label={SINCE_LAST_CLOSE}
+                  title={data.latest_since ? lastCloseDetail(data.latest_since, newest?.latest_since_provisional) : undefined}
+                  note={unpriced.length > 0 ? `not counting ${unpriced.join(", ")} (no earlier close)` : undefined}
+                />
+              )}
+              {data.cost_basis != null && data.gain != null && data.gain_share != null && (
+                <Delta
+                  amount={num(data.gain)}
+                  share={num(data.gain_share)}
+                  digits={1}
+                  label="total"
+                  note={data.uncosted.length > 0 ? `not counting ${data.uncosted.join(", ")}` : undefined}
+                />
+              )}
+            </div>
+          </div>
+        }
+      />
     </>
   );
 }

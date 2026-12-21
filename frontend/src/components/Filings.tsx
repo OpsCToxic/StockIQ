@@ -2,18 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchFilings } from "../api/client";
 import type { FilingItem } from "../api/types";
 import { dateLabel, percent } from "../lib/format";
-import { hashFor, parseHash } from "../lib/route";
+import { exploreHash, parseHash } from "../lib/route";
+import { Segmented } from "./Segmented";
 
 const PAGE_SIZE = 100;
 
 type Form = "all" | "annual" | "quarterly" | "current";
 type Window = "30d" | "90d" | "1y";
 
-const FORMS: readonly { key: Form; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "current", label: "Current reports (8-K)" },
-  { key: "quarterly", label: "Quarterly (10-Q)" },
-  { key: "annual", label: "Annual (10-K)" },
+const FORMS: readonly { key: Form; label: string; hint: string }[] = [
+  { key: "all", label: "All", hint: "Every kind" },
+  { key: "current", label: "8-K", hint: "Current reports: filed when something happens" },
+  { key: "quarterly", label: "10-Q", hint: "Quarterly reports" },
+  { key: "annual", label: "10-K", hint: "Annual reports" },
 ];
 const WINDOWS: readonly { key: Window; label: string; days: number }[] = [
   { key: "30d", label: "30 days", days: 30 },
@@ -31,27 +32,28 @@ interface Filters {
 }
 
 /**
- * The SEC filings of the companies behind your holdings, newest first by when each became public.
- * Filters live in the URL (`#filings?holding=VOO&form=current&window=1y`). Without a holding it
- * covers the companies that are at least 1% of your money; with one, every company that holding
- * reaches at 0.1% or more. Links go to the filing on EDGAR; the text is not copied here.
+ * The SEC filings of the companies behind your holdings, newest first by when each became public:
+ * the News page's second tab (Cameron 2026-12-21). Filters live in the URL
+ * (`#explore?holding=VOO&form=current&fwindow=1y`; the holding is shared with My news). Without a holding it covers the
+ * companies that are at least 1% of your money; with one, every company that holding reaches at
+ * 0.1% or more. Links go to the filing on EDGAR; the text is not copied here.
  */
-export function Filings() {
+export function FilingsPanel() {
   const params = parseHash(window.location.hash).params;
   const companyParam = params.get("company");
   const filters: Filters = {
     holding: params.get("holding") ?? undefined,
     company: companyParam ? Number(companyParam) : undefined,
     form: (FORMS.find((f) => f.key === params.get("form"))?.key ?? "all") as Form,
-    window: (WINDOWS.find((w) => w.key === params.get("window"))?.key ?? "90d") as Window,
+    window: (WINDOWS.find((w) => w.key === params.get("fwindow"))?.key ?? "90d") as Window,
   };
   const choose = (change: Partial<Filters>) => {
     const next = { ...filters, ...change };
-    window.location.hash = hashFor("filings", {
-      holding: next.holding,
+    window.location.hash = exploreHash(params, {
+      holding: next.holding, // shared with the My news card beside it
       company: next.company == null ? undefined : String(next.company),
       form: next.form === "all" ? undefined : next.form, // defaults stay out of the URL
-      window: next.window === "90d" ? undefined : next.window,
+      fwindow: next.window === "90d" ? undefined : next.window,
     });
   };
   const days = WINDOWS.find((w) => w.key === filters.window)?.days ?? 90;
@@ -72,100 +74,62 @@ export function Filings() {
   const companies = data?.companies ?? [];
 
   return (
-    <div className="page">
-      <section className="card" aria-labelledby="filings-h">
-        <h2 id="filings-h">SEC filings</h2>
-        <p className="muted">
-          Newest first, by when each filing became public. 8-Ks are filed when something happens
-          (results, a deal, a change of officers); 10-Qs and 10-Ks are the quarterly and annual
-          reports. Links open the filing on the SEC's EDGAR site.
-        </p>
-
-        <div className="day-chips" role="group" aria-label="Time window">
-          <span className="muted">When:</span>
-          {WINDOWS.map((w) => (
-            <button
-              key={w.key}
-              type="button"
-              className={w.key === filters.window ? "chip-button selected" : "chip-button"}
-              aria-pressed={w.key === filters.window}
-              onClick={() => choose({ window: w.key })}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="day-chips" role="group" aria-label="Kind of filing">
-          <span className="muted">Kind:</span>
-          {FORMS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={f.key === filters.form ? "chip-button selected" : "chip-button"}
-              aria-pressed={f.key === filters.form}
-              onClick={() => choose({ form: f.key })}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
+    <>
+      <div className="toolbar">
+        <Segmented
+          label="Time window"
+          value={filters.window}
+          onChange={(w) => choose({ window: w })}
+          options={WINDOWS.map((w) => [w.key, w.label, `Filed in the last ${w.label}`] as const)}
+        />
+        <Segmented
+          label="Kind of filing"
+          value={filters.form}
+          onChange={(f) => choose({ form: f })}
+          options={FORMS.map((f) => [f.key, f.label, f.hint] as const)}
+        />
         {holdings.length > 0 && (
-          <div className="day-chips" role="group" aria-label="Filter the filings by holding">
-            <span className="muted">Holding:</span>
-            {[undefined, ...holdings].map((h) => (
-              <button
-                key={h ?? "all"}
-                type="button"
-                className={h === filters.holding ? "chip-button selected" : "chip-button"}
-                aria-pressed={h === filters.holding}
-                onClick={() => choose({ holding: h, company: undefined })}
-              >
-                {h ?? "All holdings"}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Filter the filings by holding"
+            value={filters.holding ?? ""}
+            onChange={(h) => choose({ holding: h || undefined, company: undefined })}
+            options={[
+              ["", "All holdings", "The companies that are at least 1% of your money"],
+              ...holdings.map((h) => [h, h, `Every company ${h} reaches at 0.1% of your money or more`] as const),
+            ]}
+          />
         )}
-
         {companies.length > 1 && (
-          <label className="filings-company">
-            <span className="muted">Company:</span>
-            <select
-              value={filters.company ?? ""}
-              onChange={(e) => choose({ company: e.target.value ? Number(e.target.value) : undefined })}
-            >
-              <option value="">All {companies.length} companies</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({percent(c.share, 1)} of your money)
-                </option>
-              ))}
-            </select>
-          </label>
+          <select
+            className="select"
+            aria-label="Company"
+            value={filters.company ?? ""}
+            onChange={(e) => choose({ company: e.target.value ? Number(e.target.value) : undefined })}
+          >
+            <option value="">All {companies.length} companies</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({percent(c.share, 1)} of your money)
+              </option>
+            ))}
+          </select>
         )}
+      </div>
 
-        <p className="muted">
-          {filters.holding
-            ? `Companies you reach through ${filters.holding} at 0.1% of your money or more.`
-            : "Companies that are at least 1% of your money, directly or through your funds."}
+      {filings.isPending && <p className="muted">Loading…</p>}
+      {filings.isError && (
+        <p className="error" role="alert">
+          {filings.error.message}
         </p>
-
-        {filings.isPending && <p className="muted">Loading…</p>}
-        {filings.isError && (
-          <p className="error" role="alert">
-            {filings.error.message}
-          </p>
-        )}
-        {data && <FilingList items={data.items} />}
-        {data && data.total > data.items.length && (
-          <p className="muted">
-            Showing the newest {data.items.length} of {data.total}. Narrow the window, the kind or
-            the company to see the rest.
-          </p>
-        )}
-      </section>
-    </div>
+      )}
+      {data && <FilingList items={data.items} />}
+      {data && data.total > data.items.length && (
+        <p className="muted">
+          Showing the newest {data.items.length} of {data.total}. Narrow the window, the kind or
+          the company to see the rest.
+        </p>
+      )}
+    </>
   );
 }
 

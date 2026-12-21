@@ -1,4 +1,7 @@
 import type {
+  AccountChoice,
+  Breaking,
+  Company,
   EntityHit,
   EvidenceResponse,
   ExposureResponse,
@@ -8,8 +11,17 @@ import type {
   ImportJob,
   ImportRequest,
   ImportResponse,
+  MarketTape,
+  MoverWindow,
+  Movers,
+  PostTone,
+  Posts,
   ReviewQueue,
-  Social,
+  SearchHit,
+  Trending,
+  TrendingWindow,
+  Upcoming,
+  YearSummary,
 } from "./types";
 
 // In development Vite proxies /api to the FastAPI backend on 127.0.0.1:8000.
@@ -67,11 +79,6 @@ const postJson = <T = void>(path: string, body?: unknown): Promise<T> =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-/** Whether the server answers at all; the app bar's status chip polls this. */
-export function fetchHealth(): Promise<{ status: string }> {
-  return get<{ status: string }>("/health");
-}
-
 export function fetchExposure(
   asOf?: string,
   top = 15,
@@ -110,21 +117,51 @@ export function rejectReview(queueId: number): Promise<void> {
 
 /**
  * The news feed; with `holding`, only the companies that holding reaches. `sort` is "impact" (the
- * ranking) or "newest"; the server sorts before it applies `limit`.
+ * ranking) or "newest"; the server sorts before it applies `limit`. Pass the previous page's
+ * `next_cursor` as `cursor` (same holding and sort) for the next page; the cursor carries the window.
  */
 export function fetchFeed(
   since?: string,
   holding?: string,
   sort?: "impact" | "newest",
   limit?: number,
+  cursor?: string,
+  perCompany?: number,
 ): Promise<Feed> {
   const query = new URLSearchParams();
   if (since) query.set("since", since);
   if (holding) query.set("holding", holding);
   if (sort) query.set("sort", sort);
   if (limit) query.set("limit", String(limit));
+  if (cursor) query.set("cursor", cursor);
+  if (perCompany) query.set("per_company", String(perCompany));
   const text = query.toString();
   return get<Feed>(`/feed${text ? `?${text}` : ""}`);
+}
+
+/**
+ * Explore's breaking news (ADR 0027): newest first, any sizeable company, held or not, in one
+ * sector (a key the response's `sectors` lists) or all. Pass the previous page's `next_cursor` as
+ * `cursor` (with the same sector) for the next page; it carries the window.
+ */
+export function fetchBreaking(
+  since?: string,
+  limit?: number,
+  cursor?: string,
+  sector?: string,
+): Promise<Breaking> {
+  const query = new URLSearchParams();
+  if (since) query.set("since", since);
+  if (limit) query.set("limit", String(limit));
+  if (cursor) query.set("cursor", cursor);
+  if (sector) query.set("sector", sector);
+  const text = query.toString();
+  return get<Breaking>(`/news/breaking${text ? `?${text}` : ""}`);
+}
+
+/** Companies and funds by ticker or name, for the company sheet (Explore's search box). */
+export function lookUp(q: string): Promise<SearchHit[]> {
+  return get<SearchHit[]>(`/search?q=${encodeURIComponent(q)}`);
 }
 
 /**
@@ -141,6 +178,7 @@ export function subscribeNews(
   onPrices?: () => void,
   onFilings?: () => void,
   onSocial?: () => void,
+  onCalendar?: () => void,
 ): () => void {
   const source = new EventSource(`${BASE}/feed/stream`);
   source.addEventListener("ready", () => onStatus(true));
@@ -148,6 +186,7 @@ export function subscribeNews(
   if (onPrices) source.addEventListener("prices", () => onPrices());
   if (onFilings) source.addEventListener("filings", () => onFilings());
   if (onSocial) source.addEventListener("social", () => onSocial());
+  if (onCalendar) source.addEventListener("calendar", () => onCalendar());
   source.onerror = () => onStatus(false);
   return () => source.close();
 }
@@ -185,7 +224,49 @@ export function rerunImport(importId: number): Promise<ImportJob> {
   return postJson<ImportJob>(`/import/${importId}/rerun`);
 }
 
-/** Reddit attention and tone for the companies you reach (ADR 0024): the social card and chips. */
-export function fetchSocial(): Promise<Social> {
-  return get<Social>("/portfolio/social");
+/** Every company the subreddits talk about in the latest day or week of data (ADR 0024). */
+export function fetchTrending(window: TrendingWindow): Promise<Trending> {
+  return get<Trending>(`/social/trending?window=${window}`);
+}
+
+/** What's coming (ADR 0025): your companies' expected earnings and market-wide dates. */
+export function fetchUpcoming(days = 30): Promise<Upcoming> {
+  return get<Upcoming>(`/portfolio/upcoming?days=${days}`);
+}
+
+/** The general market for the ticker tape: index funds and the largest US companies. */
+export function fetchMarketTape(): Promise<MarketTape> {
+  return get<MarketTape>("/market/tape");
+}
+
+/** One company at a glance: price, how you reach it, Reddit, news, filings, earnings. */
+export function fetchCompany(companyId: number): Promise<Company> {
+  return get<Company>(`/companies/${companyId}`);
+}
+
+/** One company's Reddit posts in the latest week of data, newest first, a page at a time. */
+export function fetchPosts(companyId: number, tone?: PostTone, cursor?: string): Promise<Posts> {
+  const q = new URLSearchParams({ company: String(companyId), limit: "30" });
+  if (tone) q.set("tone", tone);
+  if (cursor) q.set("cursor", cursor);
+  return get<Posts>(`/social/posts?${q}`);
+}
+
+/** A year of money per account: put in, earned, realized and unrealized gains (ADR 0028). */
+export function fetchYear(year?: number, asOf?: string): Promise<YearSummary> {
+  const query = new URLSearchParams();
+  if (year) query.set("year", String(year));
+  if (asOf) query.set("as_of", asOf);
+  const text = query.toString();
+  return get<YearSummary>(`/portfolio/year${text ? `?${text}` : ""}`);
+}
+
+/** The accounts that count now, to choose which one an import belongs to. */
+export function fetchAccounts(): Promise<AccountChoice[]> {
+  return get<AccountChoice[]>("/accounts");
+}
+
+/** The market's biggest gains and losses over the last day, week or month of daily closes. */
+export function fetchMovers(window: MoverWindow = "day"): Promise<Movers> {
+  return get<Movers>(`/market/movers?window=${window}`);
 }

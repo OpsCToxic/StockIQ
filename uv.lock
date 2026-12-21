@@ -3009,7 +3009,7 @@ wheels = [
 ]
 
 [[package]]
-name = "stockiq"
+name = "stockpad"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -43,7 +43,7 @@ with Cameron's key the same day):
 
 ## Decision
 **C** — Massive's unfiltered news feed as the primary
-source plus the SEC 8-K feed, with every article matched by StockIQ's own resolver. Add D only if
+source plus the SEC 8-K feed, with every article matched by StockPad's own resolver. Add D only if
 real coverage gaps show up. Revisit F if the free plan lacks news or history.
 
 **Decided (Cameron, 2026-11-08) — review-queue scope: only mentions with a candidate in the exposure graph.** The unfiltered feed will produce thousands of

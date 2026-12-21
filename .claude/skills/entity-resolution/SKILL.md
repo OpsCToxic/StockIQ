@@ -1,6 +1,6 @@
 ---
 name: entity-resolution
-description: Rules for mapping tickers, cashtags, CIK/CUSIP/FIGI, and company names (from filings, ETF holdings, news, and social posts) to StockIQ entity_ids with confidence and a review queue. Use for any resolver, alias, or entity-tagging code.
+description: Rules for mapping tickers, cashtags, CIK/CUSIP/FIGI, and company names (from filings, ETF holdings, news, and social posts) to StockPad entity_ids with confidence and a review queue. Use for any resolver, alias, or entity-tagging code.
 ---
 
 # Entity resolution

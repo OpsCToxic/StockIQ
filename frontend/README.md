@@ -1,22 +1,45 @@
-# StockIQ frontend
+# StockPad frontend
 
 A separate app (ADR 0003): React, TypeScript, Vite; charts are plain SVG/HTML. Pages (ADR 0016):
 
 - **Home** (`#home`, the default): the portfolio first. Value, the latest day's change, one row per
-  holding with its number of shares, what you paid per share and the gain since, and what it really is once a
-  fund is opened up ("Really Tesla at 2.0x, through swaps"), the top of the news feed, and a "Coming up"
-  placeholder that says the timeline is not built yet. With no holdings it says how to import them.
-- **Holdings** (`#holdings`, formerly `#exposure`, which still works): the drill-down. Portfolio
+  holding on one line (price and change, value, share of your money with a bar, shares, paid per
+  share, gain since), with account tabs (All accounts, or one account) beside the total when you
+  have more than one, cash in the footer, and as many lines as fit on a big screen with pages for
+  the rest (Cameron 2026-12-20), and what it really is once a
+  fund is opened up ("Really Tesla at 2.0x, through swaps"), "What's coming" (a 45-day calendar filling
+  the card, a clicked day opening over it, or a list), and today's news. With no holdings it says how to
+  import them.
+- **Everywhere** (ADR 0026): a ticker tape of your holdings under the app bar, and the company
+  sheet (`components/CompanySheet.tsx`, `GET /companies/{id}`) that slides in from any ticker.
+  Shared visuals (token badge, spark line, tone bar, skeleton, animated number) are in
+  `components/Visuals.tsx`; the refresh's styles are in `src/refresh.css`, loaded after
+  `styles.css`.
+- **Explore** (`#explore`, ADR 0027): one scroll of cards since 2026-12-21 (`components/Explore.tsx`): the market's top winners and losers (`components/Movers.tsx`, `GET /market/movers`), then the cards that were tabs, each keeping its own filters in the URL (`exploreHash`). In detail: a search box for any company or fund (`components/Search.tsx`,
+  `GET /search`) that opens the company sheet, and four tabs (`?tab=`): Breaking news (the
+  default; the newest stories about any company trading at least $50M a day, held or not, by
+  sector with Tech first or All, `GET /news/breaking?sector=`), My news (your feed: Today, 3 or 7 days newest first, or Top this month,
+  with the holding filter; `#news` lands here), Filings (`#filings` lands here) and What's popping
+  (every company the investing subreddits talk about, moved off Home on 2026-12-20). The news
+  cards are in `components/News.tsx`.
+- **Portfolio** (`#portfolio`; `#holdings` and `#exposure` still work): the drill-down. Portfolio
   (by holding, or by company including swaps) → holding (stock, collateral, swaps owed, every
-  company ranked) → filed evidence in a drawer. `#holdings?open=ID` opens one holding.
-- **News** (`#news`): the second-order feed, polled every 5 minutes while the tab is open.
-- **Settings** (`#settings`, `#review` still lands on its review section): the Import page
+  company ranked) → filed evidence in a drawer. `#portfolio?open=ID` opens one holding (the company
+  sheet links there). Its value is at the latest prices, the same as Home's
+  (`/portfolio/exposure?prices=latest`); an "Earlier date" control beside it reads the past.
+- **Settings** (`#settings`, the gear in the app bar; `#review` still lands on its review section): the Import page
   (paste `ticker,quantity[,value]` rows or an E*TRADE export; unresolved symbols are fixed inline;
   the follow-up runs show their progress), the review queue, and how the app is wired.
 
 The "Why it moved" page (`#moved`) was removed at Cameron's request on 2026-12-19, with Home's
 line about it; `#moved` now lands on Home. The attribution endpoints and
-`python -m stockiq.attribution` are unchanged.
+`python -m stockpad.attribution` are unchanged.
+
+One frame for every page (Cameron 2026-12-21): the app bar and tape keep Home's width everywhere,
+pages open on their content (no title or intro; each card's ⓘ, `components/InfoTip.tsx`, holds the
+explanation), and every filter is the same pill toggle (`components/Segmented.tsx`) in a `.toolbar`
+row. The nav is Home · Portfolio · Explore with Settings as a gear; Import shows in the app
+bar only until there are holdings.
 
 Wording is plain by default. `src/lib/labels.ts` is the one place the API's keys and flags become
 sentences (effective number of companies → "spread across about 2 companies"), so the words can be reviewed together. Technical terms stay in the notes and drawers.
@@ -24,7 +47,7 @@ sentences (effective number of companies → "spread across about 2 companies"),
 ## Look
 A DeFi-dashboard skin (2026-11-08): dark by default with a light/dark switch in the app bar (the
 choice is stored in this browser), near-black navy surfaces with an electric-blue accent gradient,
-gradient-edged cards, pill navigation in a sticky bar, a server-status chip, and monospace
+gradient-edged cards, pill navigation in a sticky bar, and monospace
 tabular numerals for money. It is a look only: nothing connects a wallet or moves money.
 All colours are tokens at the top of `src/styles.css`. Gains and losses are a cyan and coral pair,
 not green and red: green/red failed the colour-blind check (deutan delta E under 4), this pair
@@ -65,4 +88,4 @@ against real data (light, dark, phone width).
   `/portfolio/exposure` cap was raised to match.
 - The Import page sends the file's text as JSON (no multipart upload), stores it raw on the server
   and polls `GET /import/{id}` every 3 seconds while the follow-up runs are going.
-- `STOCKIQ_API=http://127.0.0.1:8001 npm run dev` points the dev proxy at another backend.
+- `STOCKPAD_API=http://127.0.0.1:8001 npm run dev` points the dev proxy at another backend.

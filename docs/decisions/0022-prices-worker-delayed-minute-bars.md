@@ -29,7 +29,7 @@ The free plan allows one stream connection per feed and, per the docs, 30 symbol
 | C. Consolidated real time | Exact and live; unlimited symbols | Paid | $99/month |
 
 ## Decision
-B, in a `prices-worker` (`python -m stockiq.orchestration.prices_worker`, Compose service under
+B, in a `prices-worker` (`python -m stockpad.orchestration.prices_worker`, Compose service under
 the `workers` profile):
 
 - Streams one-minute bars and late-trade corrections for the tickers you hold (every live
@@ -60,3 +60,13 @@ the `workers` profile):
   portfolio value is shares x latest price, and the gain since buying follows it. `GET /feed/stream` sends `event: prices` on `prices_updated`, and
   the page fetches the holdings again. Point-in-time tested (`tests/pit/test_latest_price_pit.py`).
 - Upgrading to option C is a feed name change (`delayed_sip` to `sip`) and a paid subscription.
+
+## Update 2026-12-20: the market watchlist (Cameron)
+- The ticker tape shows the general market before your holdings: SPY, QQQ, DIA, IWM and nine of
+  the largest US companies (`core/market.py`, one list for the worker and the API).
+- The stream subscribes to your holdings (by ticker) and then that list, at most 30 symbols, the
+  free plan's limit; a listed ticker you hold is subscribed once. Today that is 17 symbols.
+- `GET /market/tape` reads prices by ticker, not by company: one company can carry several tickers
+  at once (GOOGL, GOOG and the GOOGM/GOOGN notes; JPM and its preferreds; META and METAM), and
+  reading by company took two closes from two tickers (GOOGL showed -85%). Point-in-time tested
+  (`tests/pit/test_market_tape_pit.py`). Display only, like the holdings' minute bars.

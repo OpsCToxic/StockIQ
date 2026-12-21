@@ -1,4 +1,4 @@
-# AGENTS.md — StockIQ
+# AGENTS.md — StockPad
 
 Instructions for any coding agent (Claude Code, Codex, Cursor, …) working in this repo.
 Claude-specific tooling lives in CLAUDE.md.
@@ -41,7 +41,7 @@ These are the rules that make the numbers trustworthy. Break one only if Cameron
    Reddit is non-commercial free tier. Store news summaries + links, not full articles. No HTML
    scraping where terms forbid it. Brokerage scopes are read-only; the one exception is E*TRADE,
    whose key cannot be limited, so only `connectors/etrade/client.py` may use it and it may only
-   call its three read endpoints (ADR 0017). Secrets live in `.env`
+   call its four read endpoints (ADR 0017, ADR 0028). Secrets live in `.env`
    (git-ignored) or a secrets manager — never in code, the DB in plaintext, or logs.
 8. **LLM cost control.** LLM calls run only on pre-filtered items, are cached by
    `document hash + prompt version`, and use prompt caching for repeated instructions.
@@ -56,7 +56,7 @@ Python; no Go.
 
 ## Layout
 ```
-src/stockiq/
+src/stockpad/
   core/        config, db session, logging, event bus, shared types
   connectors/  one package per source; shared rate limit/retry/cursor lib in connectors/base.py
   entities/    entity master, alias table, resolver, review queue

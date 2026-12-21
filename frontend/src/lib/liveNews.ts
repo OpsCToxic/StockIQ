@@ -14,11 +14,22 @@ export function useLiveNews(): boolean {
   useEffect(
     () =>
       subscribeNews(
-        () => void client.invalidateQueries({ queryKey: ["feed"] }),
+        () => {
+          void client.invalidateQueries({ queryKey: ["feed"] });
+          void client.invalidateQueries({ queryKey: ["company"] });
+        },
         setLive,
-        () => void client.invalidateQueries({ queryKey: ["holdings"] }),
+        () => {
+          void client.invalidateQueries({ queryKey: ["holdings"] });
+          void client.invalidateQueries({ queryKey: ["market"] }); // the ticker tape's market prices
+          void client.invalidateQueries({ queryKey: ["company"] }); // an open company sheet's price
+        },
         () => void client.invalidateQueries({ queryKey: ["filings"] }),
-        () => void client.invalidateQueries({ queryKey: ["social"] }),
+        () => {
+          void client.invalidateQueries({ queryKey: ["social"] });
+          void client.invalidateQueries({ queryKey: ["company"] });
+        },
+        () => void client.invalidateQueries({ queryKey: ["upcoming"] }),
       ),
     [client],
   );
